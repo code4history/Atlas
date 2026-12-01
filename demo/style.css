@@ -251,17 +251,26 @@ body.atlas-lookup table {
   table-layout: fixed;
 }
 
-/* Fixed columns: ID 22% / 名称 43% / 地域 35%, so a wide region name cannot crush the others. */
+/* Fixed columns: ID 20% / 名称 48% / 地域 32%. The name column must fit the zone number
+   (for example "... Rectangular CS VIII") at 1280 px wide. */
 body.atlas-lookup .atlas-col-id {
-  width: 22%;
+  width: 20%;
 }
 
 body.atlas-lookup .atlas-col-name {
-  width: 43%;
+  width: 48%;
 }
 
 body.atlas-lookup .atlas-col-area {
-  width: 35%;
+  width: 32%;
+}
+
+/* Keep the column headings visible while the table scrolls to the selected row. */
+body.atlas-lookup thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
 }
 
 body.atlas-lookup th,
@@ -361,13 +370,25 @@ body.atlas-lookup .atlas-detail-body pre {
 }
 
 body.atlas-lookup .atlas-pre-proj {
+  flex: 0 1 auto;
+  min-height: 44px;
   max-height: 76px;
 }
 
+/* At least two lines of WKT stay readable; PROJ gives up height first. */
 body.atlas-lookup .atlas-pre-wkt {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 44px;
   max-height: none;
+}
+
+/* The source list can be long for custom rows: one line, full text in the title. */
+body.atlas-lookup .atlas-detail-source {
+  flex: 1 1 120px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 body.atlas-lookup .empty {
@@ -448,5 +469,10 @@ body.atlas-lookup .c4h-portal-footer {
 
   body.atlas-lookup .atlas-side-col {
     grid-template-rows: auto auto;
+  }
+
+  /* One column: cap the table so moving to the selected row scrolls the table, not the page. */
+  body.atlas-lookup .atlas-table-scroll {
+    max-height: 280px;
   }
 }

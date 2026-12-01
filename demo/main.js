@@ -308,7 +308,8 @@ function renderTable() {
     };
   }
   // Keep the selected row in view when a preset selects a row further down the table.
-  body.querySelector("tr.selected")?.scrollIntoView?.({ block: "nearest" });
+  // Scroll only the table box (scrollIntoView would also move the page in the one-column layout).
+  revealSelectedRow(body);
 
   dom.getElementById("result-count").textContent = resultCaption();
 
@@ -331,6 +332,18 @@ function renderTable() {
 }
 
 /** The bbox line of the candidate detail: degrees with two decimals, no exponent. */
+/** Scroll the table box so the selected row (below the sticky heading) is visible. */
+function revealSelectedRow(body) {
+  const row = body.querySelector("tr.selected");
+  const box = row?.closest?.(".atlas-table-scroll");
+  if (!row || !box) return;
+  const head = box.querySelector("thead")?.offsetHeight ?? 0;
+  const top = row.offsetTop - head;
+  const bottom = row.offsetTop + row.offsetHeight;
+  if (top < box.scrollTop) box.scrollTop = top;
+  else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight;
+}
+
 function formatBbox(bbox) {
   const part = (label, value) => `${label} ${value.toFixed(2)}°`;
   return [
@@ -366,7 +379,7 @@ function renderDetail() {
       <span>非推奨 <b>${row.deprecated ? "あり" : "なし"}</b></span>
       <span>種類 <code>${escapeHtml(row.definitionType)}</code></span>
       <span>概算 <b>${row.isApproximate ? "あり" : "なし"}</b></span>
-      <span>出典 <code>${escapeHtml((row.source ?? []).join(" / ") || "proj.db")}</code></span>
+      <span class="atlas-detail-source" title="${escapeHtml((row.source ?? []).join(" / ") || "proj.db")}">出典 <code>${escapeHtml((row.source ?? []).join(" / ") || "proj.db")}</code></span>
     </p>
     <strong>PROJ</strong>
     <pre class="atlas-pre-proj">${escapeHtml(row.pipeline ?? row.proj4)}</pre>

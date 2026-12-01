@@ -104,6 +104,19 @@ td {
   line-height: 1.8;
 }
 
+/* Failure reasons are long one-line strings: wrap them inside the panel instead of widening the page. */
+.atlas-detail-body pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #f8f9fb;
+  border: 1px solid #eef0f4;
+  padding: 8px 10px;
+  border-radius: 4px;
+  margin-top: 6px;
+  max-height: 240px;
+  overflow: auto;
+}
+
 .empty {
   color: #667;
 }

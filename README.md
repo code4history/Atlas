@@ -349,7 +349,7 @@ The demo page has four presets. Each button name states the condition and the ex
 - `カスタムなし（B 帯なし）` (no custom projections): the Kyoto extent without the historical grid projections, so zone B is absent.
 - `地域で絞らない（世界）` (no area filter): the Kyoto extent without the Japan area filter, so CRSs from outside Japan join the list.
 
-Pressing a preset puts markers on the four corners of its extent, fits the map to it and runs one lookup. Selecting a candidate row draws that CRS range as a blue frame on the map and fits the view to the frame when it is out of view. The 選んだ CRS の範囲へ and 日本全体 buttons move the view as well. The toggles, area select and map controls keep working afterwards.
+Pressing a preset puts markers on the four corners of its extent, fits the map to it, runs one lookup, and selects the row named in the button so it is visible in the table. Custom rows (historical grids) are listed first. Selecting a candidate row draws that CRS range as a blue frame on the map and fits the view to the frame when it is out of view. The 選んだ CRS の範囲へ and 日本全体 buttons move the view as well. The toggles, area select and map controls keep working afterwards.
 
 ## License
 

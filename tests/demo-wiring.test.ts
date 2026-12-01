@@ -409,16 +409,46 @@ describe("demo wiring: the preset rows stay in sight", () => {
     }
   });
 
-  it("moves only the table, with block: 'nearest'", async () => {
+  it("moves only the table box to the selected row, never the page", async () => {
     const scrollSpy = vi.fn();
     (Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView = scrollSpy;
     const { runtime } = makeRuntime(fixture);
     const demo = await start(runtime);
 
-    clickPreset("tokyo");
-    await demo.whenSettled();
+    // jsdom has no layout: give the table box a height and the selected row a position below it.
+    const box = document.querySelector<HTMLElement>(".atlas-table-scroll")!;
+    let scrollTop = 0;
+    Object.defineProperty(box, "clientHeight", { configurable: true, get: () => 100 });
+    Object.defineProperty(box, "scrollTop", {
+      configurable: true,
+      get: () => scrollTop,
+      set: (value: number) => {
+        scrollTop = value;
+      }
+    });
+    const rowProto = HTMLTableRowElement.prototype as unknown as object;
+    const offsetTop = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetTop");
+    const offsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    Object.defineProperty(rowProto, "offsetTop", {
+      configurable: true,
+      get(this: HTMLTableRowElement) {
+        return this.classList.contains("selected") ? 500 : 0;
+      }
+    });
+    Object.defineProperty(rowProto, "offsetHeight", { configurable: true, get: () => 20 });
+    try {
+      clickPreset("tokyo");
+      await demo.whenSettled();
+    } finally {
+      delete (rowProto as { offsetTop?: unknown }).offsetTop;
+      delete (rowProto as { offsetHeight?: unknown }).offsetHeight;
+      void offsetTop;
+      void offsetHeight;
+    }
 
-    expect(scrollSpy).toHaveBeenCalledWith({ block: "nearest" });
+    expect(scrollSpy).not.toHaveBeenCalled();
+    // The row bottom (500 + 20) is aligned with the box bottom (100 high); the sticky heading is 0 high here.
+    expect(scrollTop).toBe(420);
   });
 
   it("keeps the full name of the candidate in the name cell title", async () => {
