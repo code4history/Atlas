@@ -285,7 +285,7 @@ function renderTable() {
       <tr data-id="${escapeHtml(row.id)}" class="${row.id === state.selectedId ? "selected" : ""}">
         <td>${escapeHtml(row.id)}</td>
         <td>${escapeHtml(row.name)}</td>
-        <td>${escapeHtml(row.areaName)}</td>
+        <td class="atlas-area-cell" title="${escapeHtml(row.areaName)}">${escapeHtml(row.areaName)}</td>
       </tr>
     `).join("");
   }
@@ -297,6 +297,8 @@ function renderTable() {
       render();
     };
   }
+  // Keep the selected row in view when a preset selects a row further down the table.
+  body.querySelector("tr.selected")?.scrollIntoView?.({ block: "nearest" });
 
   dom.getElementById("result-count").textContent = resultCaption();
 
