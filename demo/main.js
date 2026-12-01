@@ -2,17 +2,20 @@ import { version as packageVersion } from "../package.json";
 import {
   TILE_SIZE,
   bboxScreenRects,
+  fitZoomForExtent,
+  isExtentVisible,
   lonLatToScreen,
   lonLatToWorld,
+  lonSpanDegrees,
   screenToLonLat,
   worldCopyXs,
   worldToLonLat,
 } from "./map-geometry.ts";
 import { wktText } from "./detail-text.ts";
-import { AREA_BY_MODE, NEUTRAL_EXPECTATION, PRESETS, buildLookupOptions } from "./presets.js";
+import { AREA_BY_MODE, PRESETS, buildLookupOptions } from "./presets.js";
 
-const MAP_WIDTH = 720;
-const MAP_HEIGHT = 460;
+const DEFAULT_MAP_WIDTH = 720;
+const DEFAULT_MAP_HEIGHT = 460;
 // マーカーの実体が左端 x からはみ出す分: 円の半径 7 + ラベル位置 +10 + 番号テキストの見込み幅。
 // これを bleed として渡すことで、コピー境界でマーカーが早すぎる消え方をしない。
 const MARKER_BLEED_PX = 48;
@@ -34,7 +37,7 @@ const DEFAULT_STATE = Object.freeze({
   selectedId: null,
   runtimeReady: false,
   queryState: "idle",
-  status: "Initializing PROJ runtime...",
+  status: "準備中...",
   error: null,
   areaFilterEnabled: true,
   areaMode: "japan",
@@ -58,6 +61,7 @@ let injectedRuntime = null;
 let atlasModulePromise;
 let dragState = null;
 let settled = Promise.resolve();
+let resizeHandler = null;
 
 function resetState() {
   Object.assign(state, DEFAULT_STATE, {
@@ -108,12 +112,31 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+/** The map board's current size in CSS pixels. The canvas bitmap follows this size. */
+function mapSize() {
+  const canvas = dom.getElementById("map-canvas");
+  const rect = canvas?.getBoundingClientRect?.();
+  return {
+    width: rect && rect.width > 0 ? Math.round(rect.width) : DEFAULT_MAP_WIDTH,
+    height: rect && rect.height > 0 ? Math.round(rect.height) : DEFAULT_MAP_HEIGHT,
+  };
+}
+
 function centerWorld() {
   return lonLatToWorld(state.center, state.zoom);
 }
 
 function view() {
-  return { center: state.center, zoom: state.zoom, width: MAP_WIDTH, height: MAP_HEIGHT };
+  const size = mapSize();
+  return { center: state.center, zoom: state.zoom, width: size.width, height: size.height };
+}
+
+/** The center of an extent; the longitude midpoint goes east from `west` so crossing extents work. */
+function extentCenter(extent) {
+  const span = lonSpanDegrees(extent.west, extent.east);
+  let lon = extent.west + span / 2;
+  if (lon > 180) lon -= 360;
+  return [lon, (extent.south + extent.north) / 2];
 }
 
 function createExtent(points) {
@@ -155,12 +178,13 @@ function currentLookupInput() {
 
 function renderTiles() {
   const layer = dom.getElementById("tile-layer");
+  const size = mapSize();
   const center = centerWorld();
-  const topLeft = { x: center.x - MAP_WIDTH / 2, y: center.y - MAP_HEIGHT / 2 };
+  const topLeft = { x: center.x - size.width / 2, y: center.y - size.height / 2 };
   const minTileX = Math.floor(topLeft.x / TILE_SIZE);
-  const maxTileX = Math.floor((topLeft.x + MAP_WIDTH) / TILE_SIZE);
+  const maxTileX = Math.floor((topLeft.x + size.width) / TILE_SIZE);
   const minTileY = Math.floor(topLeft.y / TILE_SIZE);
-  const maxTileY = Math.floor((topLeft.y + MAP_HEIGHT) / TILE_SIZE);
+  const maxTileY = Math.floor((topLeft.y + size.height) / TILE_SIZE);
   const maxTile = 2 ** state.zoom;
   const tiles = [];
 
@@ -192,13 +216,18 @@ function drawRect(ctx, bbox, style) {
 
 function renderMap() {
   const canvas = dom.getElementById("map-canvas");
-  dom.getElementById("map-label").textContent = `Slippy map - zoom ${state.zoom}`;
+  const size = mapSize();
+  dom.getElementById("map-label").textContent = `地図（zoom ${state.zoom}）`;
+  if (canvas) {
+    if (canvas.width !== size.width) canvas.width = size.width;
+    if (canvas.height !== size.height) canvas.height = size.height;
+  }
   renderTiles();
 
   // jsdom has no 2D canvas; the rest of the page must still work without a context.
   const ctx = canvas?.getContext?.("2d");
   if (!ctx) return;
-  ctx.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
+  ctx.clearRect(0, 0, size.width, size.height);
 
   if (state.markers.length) {
     drawRect(ctx, createExtent(state.markers), {
@@ -234,23 +263,23 @@ function renderMap() {
 }
 
 function resultCaption() {
-  if (state.queryState === "idle") return "No query yet.";
-  if (state.queryState === "loading") return "Querying...";
-  if (state.queryState === "error") return "Query failed.";
-  if (!state.rows.length) return "No candidates";
-  return `${state.rows.length} candidates`;
+  if (state.queryState === "idle") return "まだ検索していません。";
+  if (state.queryState === "loading") return "検索中...";
+  if (state.queryState === "error") return "検索に失敗しました。";
+  if (!state.rows.length) return "";
+  return `候補 ${state.rows.length} 件`;
 }
 
 function renderTable() {
   const body = dom.getElementById("candidate-body");
   if (state.queryState === "idle") {
-    body.innerHTML = '<tr><td colspan="3" class="empty">Click the map to start a query.</td></tr>';
+    body.innerHTML = '<tr><td colspan="3" class="empty">地図をクリックすると検索します。</td></tr>';
   } else if (state.queryState === "loading") {
-    body.innerHTML = '<tr><td colspan="3" class="empty">Loading CRS candidates...</td></tr>';
+    body.innerHTML = '<tr><td colspan="3" class="empty">候補を読み込み中...</td></tr>';
   } else if (state.queryState === "error") {
     body.innerHTML = `<tr><td colspan="3" class="error">${escapeHtml(state.error)}</td></tr>`;
   } else if (!state.rows.length) {
-    body.innerHTML = '<tr><td colspan="3" class="empty">No CRS candidates match the current filters.</td></tr>';
+    body.innerHTML = '<tr><td colspan="3" class="empty">条件に合う候補はありません。</td></tr>';
   } else {
     body.innerHTML = state.rows.map((row) => `
       <tr data-id="${escapeHtml(row.id)}" class="${row.id === state.selectedId ? "selected" : ""}">
@@ -264,6 +293,7 @@ function renderTable() {
   for (const row of body.querySelectorAll("tr[data-id]")) {
     row.onclick = () => {
       state.selectedId = row.dataset.id;
+      autoFitToSelection();
       render();
     };
   }
@@ -272,17 +302,30 @@ function renderTable() {
 
   const summary = dom.getElementById("result-summary");
   if (summary) {
-    summary.textContent = state.queryState === "ready"
-      ? `地域名に Japan を含まない候補 ${state.outsideJapanCount} 件`
-      : "";
+    summary.textContent =
+      state.queryState === "ready" && state.outsideJapanCount > 0
+        ? `地域名に Japan を含まない候補: ${state.outsideJapanCount} 件`
+        : "";
   }
 
   const excluded = dom.getElementById("excluded-summary");
   if (excluded) {
-    excluded.textContent = state.queryState === "ready"
-      ? `除外 ${state.excludedCount} 件（地球外・PROJ 文字列にできない行）`
-      : "";
+    excluded.textContent =
+      state.queryState === "ready" && state.excludedCount > 0
+        ? `除外: ${state.excludedCount} 件`
+        : "";
   }
+}
+
+/** The bbox line of the candidate detail: degrees with two decimals, no exponent. */
+function formatBbox(bbox) {
+  const part = (label, value) => `${label} ${value.toFixed(2)}°`;
+  return [
+    part("西", bbox.west),
+    part("南", bbox.south),
+    part("東", bbox.east),
+    part("北", bbox.north),
+  ].join(" / ");
 }
 
 function renderDetail() {
@@ -295,22 +338,24 @@ function renderDetail() {
   }
 
   if (!row) {
-    target.innerHTML = '<p class="empty">Select a candidate to inspect bbox, projection text, and WKT text.</p>';
+    target.innerHTML = '<p class="empty">候補の行を選んでください。</p>';
     return;
   }
 
   target.innerHTML = `
     <dl>
-      <dt>ID</dt><dd>${escapeHtml(row.id)}</dd>
-      <dt>Name</dt><dd>${escapeHtml(row.name)}</dd>
-      <dt>Area</dt><dd>${escapeHtml(row.areaName)}</dd>
-      <dt>Deprecated</dt><dd>${row.deprecated ? "yes" : "no"}</dd>
-      <dt>Type</dt><dd>${escapeHtml(row.definitionType)}</dd>
-      <dt>BBox</dt><dd>${escapeHtml(`${row.bbox.west}, ${row.bbox.south}, ${row.bbox.east}, ${row.bbox.north}`)}</dd>
-      <dt>Approx</dt><dd>${row.isApproximate ? "yes" : "no"}</dd>
-      <dt>Source</dt><dd>${escapeHtml((row.source ?? []).join("\n") || "proj.db").replaceAll("\n", "<br>")}</dd>
+      <dt>ID</dt><dd><code>${escapeHtml(row.id)}</code></dd>
+      <dt>名称</dt><dd><span class="atlas-clamp" title="${escapeHtml(row.name)}">${escapeHtml(row.name)}</span></dd>
+      <dt>地域</dt><dd><span class="atlas-clamp" title="${escapeHtml(row.areaName)}">${escapeHtml(row.areaName)}</span></dd>
+      <dt>範囲（BBox）</dt><dd>${escapeHtml(formatBbox(row.bbox))}</dd>
     </dl>
-    <strong>Projection Text</strong>
+    <p class="atlas-detail-meta">
+      <span>非推奨 <b>${row.deprecated ? "あり" : "なし"}</b></span>
+      <span>種類 <code>${escapeHtml(row.definitionType)}</code></span>
+      <span>概算 <b>${row.isApproximate ? "あり" : "なし"}</b></span>
+      <span>出典 <code>${escapeHtml((row.source ?? []).join(" / ") || "proj.db")}</code></span>
+    </p>
+    <strong>PROJ</strong>
     <pre>${escapeHtml(row.pipeline ?? row.proj4)}</pre>
     <strong>WKT</strong>
     <pre>${escapeHtml(wktText(row))}</pre>
@@ -324,9 +369,11 @@ function renderStatus() {
 function renderInteractivity() {
   const disabled = !state.runtimeReady;
   dom.getElementById("map-board").classList.toggle("is-disabled", disabled);
-  for (const element of dom.querySelectorAll("#area-enabled, #deprecated-enabled, #onshore-only, #custom-enabled, #area-mode, #clear-button")) {
+  for (const element of dom.querySelectorAll("#area-enabled, #deprecated-enabled, #onshore-only, #custom-enabled, #area-mode, #clear-button, #fit-japan-button")) {
     element.disabled = disabled;
   }
+  const fitCrs = dom.getElementById("fit-crs-button");
+  if (fitCrs) fitCrs.disabled = disabled || !state.selectedId;
   for (const button of dom.querySelectorAll("#preset-bar button")) {
     button.disabled = disabled;
   }
@@ -350,15 +397,14 @@ async function runLookup() {
   if (!state.markers.length) {
     state.rows = [];
     state.queryState = "idle";
-    state.status = "Click the map to add markers. Drag to pan, wheel to zoom.";
+    state.status = "点を追加してください。";
     render();
     return;
   }
 
   const options = buildLookupOptions(currentLookupInput(), { autoArea: deriveAutoArea() });
-  const area = options.area;
   state.queryState = "loading";
-  state.status = area ? `Querying with area filter: ${area}` : "Querying without area filter.";
+  state.status = "検索中...";
   render();
 
   try {
@@ -372,7 +418,7 @@ async function runLookup() {
     state.excludedCount = excluded.length;
     state.outsideJapanCount = state.rows.filter((row) => !String(row.areaName).includes("Japan")).length;
     state.queryState = "ready";
-    state.status = area ? `Queried with area filter: ${area}.` : "Queried without area filter.";
+    state.status = "検索しました。";
   } catch (error) {
     state.rows = [];
     state.queryState = "error";
@@ -385,9 +431,10 @@ async function runLookup() {
 function eventToCanvasPoint(event) {
   const canvas = dom.getElementById("map-canvas");
   const rect = canvas.getBoundingClientRect();
+  const size = mapSize();
   return {
-    x: ((event.clientX - rect.left) / rect.width) * MAP_WIDTH,
-    y: ((event.clientY - rect.top) / rect.height) * MAP_HEIGHT,
+    x: ((event.clientX - rect.left) / rect.width) * size.width,
+    y: ((event.clientY - rect.top) / rect.height) * size.height,
   };
 }
 
@@ -444,9 +491,10 @@ function bindMap() {
     if (nextZoom === state.zoom) return;
     state.zoom = nextZoom;
     const targetWorld = lonLatToWorld(beforeLonLat, state.zoom);
+    const size = mapSize();
     const centerWorldAfter = {
-      x: targetWorld.x - beforePoint.x + MAP_WIDTH / 2,
-      y: targetWorld.y - beforePoint.y + MAP_HEIGHT / 2,
+      x: targetWorld.x - beforePoint.x + size.width / 2,
+      y: targetWorld.y - beforePoint.y + size.height / 2,
     };
     state.center = worldToLonLat(centerWorldAfter, state.zoom);
     renderMap();
@@ -492,8 +540,21 @@ function bindControls() {
     state.error = null;
     state.excludedCount = 0;
     state.outsideJapanCount = 0;
-    state.status = "Cleared.";
+    state.status = "リセットしました。";
     leavePreset();
+    render();
+  };
+  dom.getElementById("fit-crs-button").onclick = () => {
+    const selected = state.rows.find((item) => item.id === state.selectedId);
+    if (!selected) return;
+    state.center = extentCenter(selected.bbox);
+    state.zoom = fitZoom(selected.bbox);
+    render();
+  };
+  dom.getElementById("fit-japan-button").onclick = () => {
+    const bounds = COUNTRIES.japan.bounds;
+    state.center = extentCenter(bounds);
+    state.zoom = fitZoom(bounds);
     render();
   };
 }
@@ -505,7 +566,7 @@ async function initializeRuntime() {
       projWasmAssetBaseUrl: projWasmAssetBaseUrl(),
     });
     state.runtimeReady = true;
-    state.status = "Ready. Click the map to add markers. Drag to pan, wheel to zoom.";
+    state.status = "準備完了";
   } catch (error) {
     state.runtimeReady = false;
     state.queryState = "error";
@@ -526,14 +587,19 @@ function cornersOf(extent) {
 
 /** A zoom at which the extent fits inside the map board with a little room around it. */
 function fitZoom(extent) {
-  const lonSpan = Math.max(extent.east - extent.west, 0.01);
-  const latSpan = Math.max(extent.north - extent.south, 0.01);
-  const midLatRad = (((extent.north + extent.south) / 2) * Math.PI) / 180;
-  const zoomForWidth = Math.log2((MAP_WIDTH * 0.8 * 360) / (TILE_SIZE * lonSpan));
-  const zoomForHeight = Math.log2(
-    (MAP_HEIGHT * 0.8 * 360 * Math.cos(midLatRad)) / (TILE_SIZE * latSpan),
-  );
-  return Math.max(2, Math.min(12, Math.floor(Math.min(zoomForWidth, zoomForHeight))));
+  return fitZoomForExtent(extent, mapSize());
+}
+
+/**
+ * Show the selected candidate's range on the map: when the bbox is not fully inside the view,
+ * the view moves and zooms so the bbox fits.
+ */
+function autoFitToSelection() {
+  const selected = state.rows.find((item) => item.id === state.selectedId);
+  if (!selected) return;
+  if (isExtentVisible(selected.bbox, view())) return;
+  state.center = extentCenter(selected.bbox);
+  state.zoom = fitZoom(selected.bbox);
 }
 
 function syncControls() {
@@ -564,10 +630,6 @@ function renderPresetBar() {
   for (const preset of PRESETS) {
     const group = dom.createElement("div");
     group.className = "atlas-preset-group";
-    const title = dom.createElement("span");
-    title.className = "atlas-preset-title";
-    title.textContent = preset.title;
-    group.appendChild(title);
     for (const option of preset.options) {
       const button = dom.createElement("button");
       button.type = "button";
@@ -591,29 +653,22 @@ async function applyPreset(preset, option) {
   state.onshoreOnly = input.onshoreOnly;
   state.includeDeprecated = input.includeDeprecated;
   state.markers = cornersOf(input.extent);
-  state.center = [
-    (input.extent.west + input.extent.east) / 2,
-    (input.extent.south + input.extent.north) / 2,
-  ];
+  state.center = extentCenter(input.extent);
   state.zoom = fitZoom(input.extent);
   state.selectedId = null;
   syncControls();
   markPressed(state.activePreset);
-  const expectation = dom.getElementById("preset-expectation");
-  if (expectation) expectation.textContent = option.expectation;
   await runLookup();
 }
 
 /**
- * Once a control or the map changes the input by hand, the pressed preset and its one-line
- * description no longer describe what is on screen.
+ * Once a control or the map changes the input by hand, the pressed preset no longer describes
+ * what is on screen.
  */
 function leavePreset() {
   if (!state.activePreset) return;
   state.activePreset = null;
   markPressed(null);
-  const expectation = dom.getElementById("preset-expectation");
-  if (expectation) expectation.textContent = NEUTRAL_EXPECTATION;
 }
 
 function renderVersion() {
@@ -641,6 +696,9 @@ export function initDemo({ runtime, doc } = {}) {
   renderVersion();
   bindMap();
   bindControls();
+  if (resizeHandler && dom.defaultView) dom.defaultView.removeEventListener("resize", resizeHandler);
+  resizeHandler = () => renderMap();
+  dom.defaultView?.addEventListener("resize", resizeHandler);
   render();
   enqueue(initializeRuntime);
 
@@ -648,6 +706,8 @@ export function initDemo({ runtime, doc } = {}) {
     whenSettled: () => settled,
     getState: () => ({
       activePreset: state.activePreset,
+      center: [...state.center],
+      zoom: state.zoom,
       markers: state.markers.map((point) => [...point]),
       rows: [...state.rows],
       runtimeReady: state.runtimeReady,

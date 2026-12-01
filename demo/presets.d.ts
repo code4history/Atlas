@@ -17,13 +17,11 @@ export interface PresetInput {
 export interface PresetOption {
   id: string;
   label: string;
-  expectation: string;
   input: PresetInput;
 }
 
 export interface PresetContrast {
   id: string;
-  title: string;
   options: PresetOption[];
 }
 
@@ -36,7 +34,6 @@ export interface LookupOptions {
 }
 
 export const AREA_BY_MODE: Readonly<Record<string, string>>;
-export const NEUTRAL_EXPECTATION: string;
 export const PRESETS: readonly PresetContrast[];
 export function findPreset(presetId: string, optionId: string): PresetOption | undefined;
 export function buildLookupOptions(input: PresetInput, options?: { autoArea?: string }): LookupOptions;

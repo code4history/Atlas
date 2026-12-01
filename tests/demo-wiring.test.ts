@@ -19,11 +19,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { initDemo } from "../demo/main.js";
 import {
   AREA_BY_MODE,
-  NEUTRAL_EXPECTATION,
   PRESETS,
   buildLookupOptions,
-  findPreset,
 } from "../demo/presets.js";
+import { fitZoomForExtent } from "../demo/map-geometry.ts";
 import { version as packageVersion } from "../package.json";
 
 const testsDir = dirname(fileURLToPath(import.meta.url));
@@ -129,18 +128,16 @@ describe("demo wiring: preset buttons", () => {
       expect(options.onshoreOnly).toBe(false);
 
       expect(pressedButtons()).toEqual([`${presetId}:${optionId}`]);
-      expect(text("preset-expectation")).toBe(option.expectation);
     });
   }
 
-  it("goes back to neutral when a control is changed by hand", async () => {
+  it("clears the pressed preset when a control is changed by hand", async () => {
     const { runtime, listProjectedCrsFromProjWasm } = makeRuntime();
     const demo = await start(runtime);
 
     clickPreset("place", "a");
     await demo.whenSettled();
     expect(pressedButtons()).toEqual(["place:a"]);
-    expect(text("preset-expectation")).toBe(findPreset("place", "a")?.expectation);
     expect(listProjectedCrsFromProjWasm).toHaveBeenCalledTimes(1);
 
     const custom = document.getElementById("custom-enabled") as HTMLInputElement;
@@ -149,7 +146,6 @@ describe("demo wiring: preset buttons", () => {
     await demo.whenSettled();
 
     expect(pressedButtons()).toEqual([]);
-    expect(text("preset-expectation")).toBe(NEUTRAL_EXPECTATION);
     expect(listProjectedCrsFromProjWasm).toHaveBeenCalledTimes(2);
     const options = listProjectedCrsFromProjWasm.mock.calls[1][0] as { includeCustomProjections?: boolean };
     expect(options.includeCustomProjections).toBe(false);
@@ -232,7 +228,7 @@ describe("demo wiring: defaults and footer", () => {
     expect(text("version")).toContain(`@c4h/atlas ${packageVersion}`);
   });
 
-  it("shows how many candidates are outside Japan and how many rows were excluded", async () => {
+  it("shows how many candidates are outside Japan, and no 0-row counters", async () => {
     const rows = [
       fakeRow(),
       fakeRow({ id: "EPSG:32633", name: "WGS 84 / UTM 33N", areaName: "World" }),
@@ -244,8 +240,9 @@ describe("demo wiring: defaults and footer", () => {
     clickPreset("area-filter", "a");
     await demo.whenSettled();
 
-    expect(text("result-summary")).toBe("地域名に Japan を含まない候補 2 件");
-    expect(text("excluded-summary")).toContain("0");
+    expect(text("result-count")).toBe("候補 3 件");
+    expect(text("result-summary")).toBe("地域名に Japan を含まない候補: 2 件");
+    expect(text("excluded-summary")).toBe("");
   });
 
   it("shows the excluded count reported by onExcluded", async () => {
@@ -270,7 +267,76 @@ describe("demo wiring: defaults and footer", () => {
     clickPreset("area-filter", "a");
     await demo.whenSettled();
 
-    expect(text("excluded-summary")).toContain("2");
-    expect(text("excluded-summary")).toContain("地球外");
+    expect(text("excluded-summary")).toBe("除外: 2 件");
+    expect(text("result-summary")).toBe("");
+  });
+});
+
+describe("demo wiring: the map shows the selected range", () => {
+  const farBbox = { west: -20, south: -60, east: 20, north: 60 };
+
+  beforeEach(() => {
+    mountPage();
+  });
+
+  it("fits the map to the candidate's bbox when the bbox is outside the view", async () => {
+    const { runtime } = makeRuntime([fakeRow({ id: "EPSG:32633", bbox: farBbox })]);
+    const demo = await start(runtime);
+
+    clickPreset("place", "a");
+    await demo.whenSettled();
+    const before = demo.getState();
+    expect(before.zoom).toBe(11);
+
+    const row = document.querySelector<HTMLTableRowElement>('tr[data-id="EPSG:32633"]');
+    row?.click();
+
+    const after = demo.getState();
+    expect(after.center[0]).toBeCloseTo(0, 9);
+    expect(after.center[1]).toBeCloseTo(0, 9);
+    expect(after.zoom).toBe(fitZoomForExtent(farBbox, MAP));
+    expect(after.zoom).toBeLessThan(before.zoom);
+  });
+
+  it("keeps the view when the candidate's bbox is already inside it", async () => {
+    const innerBbox = { west: 135.7, south: 34.98, east: 135.8, north: 35.02 };
+    const { runtime } = makeRuntime([fakeRow({ id: "EPSG:6674", bbox: innerBbox })]);
+    const demo = await start(runtime);
+
+    clickPreset("place", "a");
+    await demo.whenSettled();
+    const before = demo.getState();
+
+    document.querySelector<HTMLTableRowElement>('tr[data-id="EPSG:6674"]')?.click();
+
+    const after = demo.getState();
+    expect(after.center).toEqual(before.center);
+    expect(after.zoom).toBe(before.zoom);
+  });
+
+  it("moves the view with 選んだ CRS の範囲へ and 日本全体", async () => {
+    const { runtime } = makeRuntime([fakeRow({ id: "EPSG:32633", bbox: farBbox })]);
+    const demo = await start(runtime);
+
+    const fitCrs = document.getElementById("fit-crs-button") as HTMLButtonElement;
+    const fitJapan = document.getElementById("fit-japan-button") as HTMLButtonElement;
+    expect(fitCrs.disabled).toBe(true);
+
+    clickPreset("place", "a");
+    await demo.whenSettled();
+    document.querySelector<HTMLTableRowElement>('tr[data-id="EPSG:32633"]')?.click();
+    expect(demo.getState().zoom).toBe(2);
+
+    fitJapan.click();
+    const japanView = demo.getState();
+    expect(japanView.center[0]).toBeCloseTo(138, 9);
+    expect(japanView.center[1]).toBeCloseTo(33, 9);
+    expect(japanView.zoom).toBe(4);
+
+    expect(fitCrs.disabled).toBe(false);
+    fitCrs.click();
+    const crsView = demo.getState();
+    expect(crsView.center[0]).toBeCloseTo(0, 9);
+    expect(crsView.zoom).toBe(2);
   });
 });

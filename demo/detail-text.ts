@@ -2,7 +2,7 @@
 export function wktText(row: { wkt2: string | null; definitionType?: string }): string {
   if (row.wkt2) return row.wkt2;
   if (row.definitionType === "custom" || row.definitionType === "user") {
-    return `No WKT2 definition for this ${row.definitionType} projection.`;
+    return `この ${row.definitionType} 投影には WKT2 定義がありません。`;
   }
-  return "WKT2 is not available for this proj.db entry in the bundled proj-wasm runtime.";
+  return "この proj.db の行は、同梱の proj-wasm ランタイムで WKT2 を作れません。";
 }

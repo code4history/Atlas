@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   bboxScreenRects,
+  fitZoomForExtent,
+  isExtentVisible,
   lonLatToScreen,
   lonSpanDegrees,
   worldCopyXs,
@@ -144,5 +146,55 @@ describe("worldCopyXs は視野に掛かる世界コピーだけを昇順で返�
         }
       }
     }
+  });
+});
+
+describe("isExtentVisible は範囲が視野に収まるかを返す", () => {
+  const japan = { west: 122, south: 20, east: 154, north: 46 };
+
+  it("(a) 視野の内側に収まる bbox は true", () => {
+    const view = viewAt([135, 35], 6);
+    expect(isExtentVisible({ west: 134, south: 34, east: 136, north: 36 }, view)).toBe(true);
+  });
+
+  it("(b) 視野から一部はみ出す bbox は false", () => {
+    const view = viewAt([135, 35], 6);
+    expect(isExtentVisible({ west: 125, south: 25, east: 145, north: 45 }, view)).toBe(false);
+  });
+
+  it("(c) 視野の外に完全にある bbox は false", () => {
+    const view = viewAt([135, 35], 6);
+    expect(isExtentVisible({ west: 100, south: 30, east: 102, north: 32 }, view)).toBe(false);
+  });
+
+  it("(d) fitZoomForExtent で合わせた視野なら収まる（合わせ → 描画の往復）", () => {
+    const zoom = fitZoomForExtent(japan, { width: 720, height: 460 });
+    const view = viewAt([138, 33], zoom);
+    expect(isExtentVisible(japan, view)).toBe(true);
+  });
+});
+
+describe("fitZoomForExtent は範囲が収まる zoom を返す", () => {
+  const size = { width: 720, height: 460 };
+
+  it("(a) デモの Japan bounds では 4", () => {
+    expect(fitZoomForExtent({ west: 122, south: 20, east: 154, north: 46 }, size)).toBe(4);
+  });
+
+  it("(b) デモの KYOTO 範囲では 11", () => {
+    expect(fitZoomForExtent({ west: 135.6, south: 34.9, east: 135.9, north: 35.1 }, size)).toBe(11);
+  });
+
+  it("(c) 極端に小さい範囲でも上限 12 で止まる", () => {
+    expect(fitZoomForExtent({ west: 135.6, south: 34.9, east: 135.601, north: 34.901 }, size)).toBe(12);
+  });
+
+  it("(d) 世界全体では下限 2 で止まる", () => {
+    expect(fitZoomForExtent({ west: -180, south: -85, east: 180, north: 85 }, size)).toBe(2);
+  });
+
+  it("(e) 跨ぎ bbox は補集合ではなく巡回幅で測る", () => {
+    // 幅 193.31° の跨ぎ bbox。east - west（-166.69）で測ると zoom 12 まで寄ってしまう。
+    expect(fitZoomForExtent({ west: 98.69, south: -60, east: -68, north: 66.67 }, size)).toBe(2);
   });
 });
