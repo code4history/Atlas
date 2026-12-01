@@ -3,6 +3,12 @@
 このプロジェクトの主な変更を記録します。版数は [Semantic Versioning](https://semver.org/) に従います。
 Notable changes to this project are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.0-rc.3] - 2026-12-02
+
+### Changed
+- 候補 CRS の検索デモを、スクロールせずに 1 画面で状況が分かる配置にした（左に地図、右に候補の表と選んだ CRS の詳細）。候補の行を選ぶと、その CRS の範囲を地図に枠で描き、表示範囲を合わせる。プリセットは名前で条件と期待する結果を表す 4 つにし、押すと名前に書いた行を選んで見せる。ブラウザでの計測のデモも説明を短くした。パッケージの中身は変わらない (#21)
+- The candidate CRS lookup demo now fits on one screen without scrolling (the map on the left, the candidate table and the selected CRS details on the right). Selecting a candidate draws its CRS range as a frame on the map and fits the view to it. The presets are reduced to four whose names state the condition and the expected result, and pressing one selects the row it names. The browser benchmark demo has shorter text as well. The package contents are unchanged (#21)
+
 ## [1.0.0-rc.2] - 2026-11-26
 
 ### Added
