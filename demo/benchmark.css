@@ -1,3 +1,130 @@
+/* The benchmark page keeps the ordinary scrolling shell and the original light look.
+   The one-screen rules of the candidate lookup page live in `style.css` under
+   `body.atlas-lookup` only, so nothing from there applies to this page. */
+
+.atlas-presets {
+  margin: 0 24px 8px;
+  padding: 10px 14px;
+  background: #f8f9fb;
+  border: 1px solid #eef0f4;
+  border-radius: 6px;
+}
+
+.atlas-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.atlas-preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.atlas-preset-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #667;
+  margin-right: 2px;
+}
+
+.atlas-preset-btn {
+  border: 1px solid #c9d2de;
+  background: #fff;
+  color: #1a2744;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.atlas-preset-btn[aria-pressed="true"] {
+  border-color: #3a7bd5;
+  background: #3a7bd5;
+  color: #fff;
+}
+
+.atlas-preset-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.atlas-expectation {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #1a2744;
+}
+
+.atlas-card-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid #dde2ea;
+}
+
+.atlas-card-header h2 {
+  font-size: 13px;
+  color: #1a2744;
+}
+
+.atlas-card-header p {
+  font-size: 12px;
+  color: #667;
+  margin-top: 4px;
+}
+
+.atlas-result-summary {
+  font-size: 12px;
+  color: #667;
+  margin: 0;
+}
+
+.atlas-table-scroll {
+  max-height: 420px;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+th,
+td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #eef0f4;
+  text-align: left;
+  vertical-align: top;
+}
+
+.atlas-detail-body {
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* Failure reasons are long one-line strings: wrap them inside the panel instead of widening the page. */
+.atlas-detail-body pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #f8f9fb;
+  border: 1px solid #eef0f4;
+  padding: 8px 10px;
+  border-radius: 4px;
+  margin-top: 6px;
+  max-height: 240px;
+  overflow: auto;
+}
+
+.empty {
+  color: #667;
+}
+
+.error {
+  color: #c0392b;
+}
+
 .atlas-benchmark-controls label {
   white-space: nowrap;
 }

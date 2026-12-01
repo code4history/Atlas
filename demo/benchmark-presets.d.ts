@@ -20,9 +20,7 @@ export interface BenchmarkPresetContrast {
   options: BenchmarkPresetOption[];
 }
 
-export const ENGINE_COVERAGE_EXPECTATION: string;
 export const BENCHMARK_PRESETS: readonly BenchmarkPresetContrast[];
-export const NEUTRAL_EXPECTATION: string;
 export function findBenchmarkPreset(
   presetId: string,
   optionId: string,

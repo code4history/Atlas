@@ -77,7 +77,7 @@ describe("publish and demo packaging", () => {
     expect(portal).toContain('href="./demo/benchmark.html"');
     expect(portal.match(/class="c4h-demo-card"/g)).toHaveLength(2);
 
-    expect(crsSubpage).toContain('class="c4h-app"');
+    expect(crsSubpage).toContain('class="c4h-app atlas-lookup"');
     expect(crsSubpage).toContain('class="c4h-back-link"');
     expect(crsSubpage).toContain('href="../index.html"');
     expect(crsSubpage).toContain('href="./demo-shell.css"');

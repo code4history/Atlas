@@ -7,6 +7,8 @@ export interface DemoRuntime {
 
 export interface DemoState {
   activePreset: string | null;
+  center: [number, number];
+  zoom: number;
   markers: [number, number][];
   rows: ProjectedCrsInfo[];
   runtimeReady: boolean;

@@ -9,30 +9,30 @@
 <body class="c4h-portal">
   <header class="c4h-portal-header">
     <h1>@c4h/atlas - デモ一覧</h1>
-    <p>Atlas の candidate CRS lookup を確認するデモ</p>
+    <p>候補 CRS の検索と、ブラウザでの計測のデモ</p>
   </header>
 
   <main class="c4h-portal-main">
     <div class="c4h-demo-grid">
       <a class="c4h-demo-card" href="./demo/crs-candidate-lookup.html">
         <div class="c4h-card-header">
-          <div class="c4h-badge">Demo - CRS Candidate Lookup</div>
-          <h2>Atlas CRS Demo</h2>
+          <div class="c4h-badge">デモ</div>
+          <h2>候補 CRS の検索</h2>
         </div>
         <div class="c4h-card-body">
-          地理 board 上に複数点を打ち、bbox から candidate CRS を検索します。
-          候補一覧、選択 CRS の bbox overlay、projection text / WKT detail を確認できます。
+          地図に点を打ち、その範囲から候補の CRS を検索します。
+          候補の表・選んだ CRS の範囲・PROJ と WKT を確認できます。
         </div>
         <div class="c4h-card-footer">-&gt; demo/crs-candidate-lookup.html</div>
       </a>
       <a class="c4h-demo-card" href="./demo/benchmark.html">
         <div class="c4h-card-header">
-          <div class="c4h-badge">Demo - Browser Benchmark</div>
-          <h2>Atlas Benchmark Demo</h2>
+          <div class="c4h-badge">デモ</div>
+          <h2>ブラウザでの計測</h2>
         </div>
         <div class="c4h-card-body">
-          同じ地点列と CRS で proj-wasm と proj4js を往復させ、時間・成功／失敗・往復誤差・
-          2 つのエンジンの出力の差を並べて比べます。エンジンの対応範囲で結果が分かれる対比をボタンで切り替えられます。
+          同じ地点と CRS で proj-wasm と proj4js を往復させ、時間・成功と失敗・往復誤差・
+          2 つのエンジンの出力の差を並べて比べます。
         </div>
         <div class="c4h-card-footer">-&gt; demo/benchmark.html</div>
       </a>

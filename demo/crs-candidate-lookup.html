@@ -3,100 +3,107 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Atlas CRS Demo</title>
+  <title>Atlas — 候補 CRS の検索</title>
   <link rel="stylesheet" href="./demo-shell.css">
   <link rel="stylesheet" href="./style.css">
 </head>
-<body class="c4h-app">
+<body class="c4h-app atlas-lookup">
   <header class="c4h-header">
-    <a class="c4h-back-link" href="../index.html">← デモ一覧</a>
-    <h1>Atlas - Candidate CRS Demo</h1>
-    <div class="c4h-control-row">
-      <label class="atlas-toggle">
-        <input id="area-enabled" type="checkbox" checked>
-        <span>Area filter</span>
-      </label>
-      <label class="atlas-toggle">
-        <input id="deprecated-enabled" type="checkbox">
-        <span>Deprecated</span>
-      </label>
-      <label class="atlas-toggle">
-        <input id="onshore-only" type="checkbox">
-        <span>Onshore only</span>
-      </label>
-      <label class="atlas-toggle">
-        <input id="custom-enabled" type="checkbox" checked>
-        <span>Custom</span>
-      </label>
-      <div class="c4h-divider"></div>
-      <label>
-        Area:
-        <select id="area-mode">
-          <option value="auto">Auto</option>
-          <option value="japan" selected>Japan</option>
-          <option value="united_states">United States</option>
-          <option value="korea">Korea</option>
-          <option value="china">China</option>
-        </select>
-      </label>
-      <div class="c4h-divider"></div>
-      <button id="clear-button" class="c4h-header-btn c4h-danger-btn" type="button">Clear</button>
-    </div>
-    <span id="status" class="c4h-status">初期化中...</span>
+    <a class="c4h-back-link" href="../index.html">← 一覧</a>
+    <h1>Atlas — 候補 CRS の検索</h1>
+    <div id="preset-bar" class="atlas-preset-bar"></div>
+    <span id="status" class="c4h-status"></span>
+    <button id="clear-button" class="c4h-header-btn c4h-danger-btn" type="button">リセット</button>
   </header>
 
-  <section class="atlas-presets" aria-label="Presets">
-    <div id="preset-bar" class="atlas-preset-bar"></div>
-    <p class="atlas-expectation"><strong>見え方:</strong> <span id="preset-expectation"></span></p>
-  </section>
-
-  <div class="c4h-instructions">
-    操作: クリックでマーカー追加 - 全マーカーの bbox で CRS 候補検索。候補選択で CRS bbox を表示。
+  <div class="atlas-filter-bar">
+    <label class="atlas-toggle">
+      <input id="area-enabled" type="checkbox" checked>
+      <span>地域で絞る</span>
+    </label>
+    <label class="atlas-toggle">
+      <input id="deprecated-enabled" type="checkbox">
+      <span>非推奨も含める</span>
+    </label>
+    <label class="atlas-toggle">
+      <input id="onshore-only" type="checkbox">
+      <span>陸上のみ</span>
+    </label>
+    <label class="atlas-toggle">
+      <input id="custom-enabled" type="checkbox" checked>
+      <span>カスタムを含める</span>
+    </label>
+    <div class="c4h-divider"></div>
+    <label>
+      地域:
+      <select id="area-mode">
+        <option value="auto">自動</option>
+        <option value="japan" selected>日本</option>
+        <option value="united_states">アメリカ</option>
+        <option value="korea">韓国</option>
+        <option value="china">中国</option>
+      </select>
+    </label>
+    <div class="c4h-divider"></div>
+    <button id="fit-crs-button" class="atlas-view-btn" type="button">選んだ CRS の範囲へ</button>
+    <button id="fit-japan-button" class="atlas-view-btn" type="button">日本全体</button>
   </div>
 
-  <div class="c4h-panels">
-    <div class="c4h-panel-wrap">
-      <div id="map-label" class="c4h-panel-label">Slippy map</div>
+  <main class="atlas-main">
+    <section class="atlas-map-col">
+      <div class="atlas-panel-head">
+        <div id="map-label" class="c4h-panel-label">地図</div>
+        <p class="atlas-panel-hint">クリックで点を追加、ドラッグで移動、ホイールで拡大縮小</p>
+      </div>
       <div id="map-board" class="c4h-panel atlas-map-board">
         <div id="tile-layer" class="atlas-tile-layer" aria-hidden="true"></div>
         <canvas id="map-canvas" width="720" height="460"></canvas>
         <div class="atlas-map-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <div class="atlas-results-grid">
-    <section class="c4h-card">
-      <header class="atlas-card-header">
-        <h2>Candidate CRS</h2>
-        <div class="atlas-result-count-line">
-          <p id="result-count">No query yet.</p>
-          <p id="result-summary" class="atlas-result-summary"></p>
+    <section class="atlas-side-col">
+      <section class="c4h-card atlas-card">
+        <header class="atlas-card-header">
+          <div class="atlas-card-title-row">
+            <h2>候補 CRS</h2>
+            <p class="atlas-panel-hint">行を選ぶと範囲を地図に表示</p>
+          </div>
+          <div class="atlas-result-count-line">
+            <p id="result-count"></p>
+            <p id="result-summary" class="atlas-result-summary"></p>
+            <p id="excluded-summary" class="atlas-result-summary"></p>
+          </div>
+        </header>
+        <div class="atlas-table-scroll">
+          <table>
+            <colgroup>
+              <col class="atlas-col-id">
+              <col class="atlas-col-name">
+              <col class="atlas-col-area">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>名称</th>
+                <th>地域</th>
+              </tr>
+            </thead>
+            <tbody id="candidate-body"></tbody>
+          </table>
         </div>
-        <p id="excluded-summary" class="atlas-result-summary"></p>
-      </header>
-      <div class="atlas-table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Name</th>
-              <th>Area</th>
-            </tr>
-          </thead>
-          <tbody id="candidate-body"></tbody>
-        </table>
-      </div>
-    </section>
+      </section>
 
-    <section class="c4h-card">
-      <header class="atlas-card-header">
-        <h2>CRS Detail</h2>
-        <p id="detail-hint">Select one candidate row.</p>
-      </header>
-      <div id="detail-body" class="atlas-detail-body"></div>
+      <section class="c4h-card atlas-card">
+        <header class="atlas-card-header">
+          <div class="atlas-card-title-row">
+            <h2>CRS の詳細</h2>
+          </div>
+        </header>
+        <div id="detail-body" class="atlas-detail-body"></div>
+      </section>
     </section>
-  </div>
+  </main>
 
   <footer class="c4h-portal-footer" id="version"></footer>
 
