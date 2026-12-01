@@ -8,6 +8,8 @@ Notable changes to this project are recorded here. Versions follow [Semantic Ver
 ### Changed
 - 候補 CRS の検索デモを、スクロールせずに 1 画面で状況が分かる配置にした（左に地図、右に候補の表と選んだ CRS の詳細）。候補の行を選ぶと、その CRS の範囲を地図に枠で描き、表示範囲を合わせる。プリセットは名前で条件と期待する結果を表す 4 つにし、押すと名前に書いた行を選んで見せる。ブラウザでの計測のデモも説明を短くした。パッケージの中身は変わらない (#21)
 - The candidate CRS lookup demo now fits on one screen without scrolling (the map on the left, the candidate table and the selected CRS details on the right). Selecting a candidate draws its CRS range as a frame on the map and fits the view to it. The presets are reduced to four whose names state the condition and the expected result, and pressing one selects the row it names. The browser benchmark demo has shorter text as well. The package contents are unchanged (#21)
+- 実行時の依存 `proj-wasm` は prerelease の `0.1.0-alpha8` に厳密に固定したままです。proj-wasm 0.1.0 は実行時ファイルの構成が変わり（Atlas はこれらを再配布し、ブラウザ向けに読み込み元を差し替えています）、同時に生かせる PROJ object の数に上限が付いて `area` なしの検索が失敗するため、移行は別の変更として行います。
+- The runtime dependency `proj-wasm` stays pinned exactly to the prerelease `0.1.0-alpha8`. proj-wasm 0.1.0 changes the set of runtime files (which Atlas redistributes, and whose location it sets for browsers) and caps the number of live PROJ objects, which makes a search without `area` fail; moving to it is a change of its own.
 
 ## [1.0.0-rc.2] - 2026-11-26
 
