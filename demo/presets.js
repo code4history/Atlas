@@ -2,8 +2,16 @@
  * Preset values for the candidate CRS demo (data only — this module never touches the DOM).
  *
  * The demo page (`demo/main.js`) and the tests (`tests/demo-presets.test.ts`,
- * `tests/demo-wiring.test.ts`) import these values, so the numbers and the expectation lines
- * live here and nowhere else. A typo shows up as a test whose contrast no longer splits.
+ * `tests/demo-wiring.test.ts`) import these values, so the numbers live here and nowhere else.
+ * A typo shows up as a test whose contrast no longer splits.
+ *
+ * Each button label names the condition and the expected result in one line
+ * (like `京都（VI 系・B 帯）`), so the page needs no separate explanation line.
+ *
+ * `showRows` lists the candidate rows the label promises. After the lookup the demo selects the
+ * first one that is in the result, draws its range on the map and brings the row into view.
+ * The custom rows are listed at the top of the table, so a label row like `B 帯` stays visible
+ * at the first line even when the selection scrolls.
  *
  * `buildLookupOptions` is the single place that copies a preset input onto the arguments of
  * `listProjectedCrsFromProjWasm`; the demo and the tests both use it so the copy cannot drift.
@@ -26,10 +34,6 @@ export const AREA_BY_MODE = Object.freeze({
   china: "China",
 });
 
-/** The line shown when the input was changed by hand and no preset is pressed. */
-export const NEUTRAL_EXPECTATION =
-  "手で変えた入力（プリセットではない）。プリセットのボタンを押すと戻る。";
-
 function presetInput(extent, { areaFilterEnabled, includeCustomProjections }) {
   return Object.freeze({
     extent,
@@ -43,70 +47,34 @@ function presetInput(extent, { areaFilterEnabled, includeCustomProjections }) {
 
 export const PRESETS = Object.freeze([
   {
-    id: "place",
-    title: "場所による違い",
-    options: [
-      {
-        id: "a",
-        label: "京都の範囲",
-        expectation:
-          "場所で候補の平面直角座標系が分かれる。A は VI 系（EPSG:6674）と歴史グリッド B 帯、B は VIII・IX 系（EPSG:6676・EPSG:6677）と A 帯。A に IX 系は無く、B に VI 系は無い",
-        input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: true }),
-      },
-      {
-        id: "b",
-        label: "東京の範囲",
-        expectation:
-          "場所で候補の平面直角座標系が分かれる。A は VI 系（EPSG:6674）と歴史グリッド B 帯、B は VIII・IX 系（EPSG:6676・EPSG:6677）と A 帯。A に IX 系は無く、B に VI 系は無い",
-        input: presetInput(TOKYO, { areaFilterEnabled: true, includeCustomProjections: true }),
-      },
-    ],
+    id: "kyoto",
+    label: "京都（VI 系・B 帯）",
+    showRows: Object.freeze(["EPSG:6674", "UTJCP:ZONE-B"]),
+    input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: true }),
   },
   {
-    id: "historical-grid",
-    title: "歴史グリッドの有無",
-    options: [
-      {
-        id: "a",
-        label: "京都・歴史グリッドなし",
-        expectation:
-          "歴史グリッドの候補が出るか出ないかが分かれる。B にだけ UTJCP:ZONE-B が加わり、件数が 1 つ増える",
-        input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: false }),
-      },
-      {
-        id: "b",
-        label: "京都・歴史グリッドあり",
-        expectation:
-          "歴史グリッドの候補が出るか出ないかが分かれる。B にだけ UTJCP:ZONE-B が加わり、件数が 1 つ増える",
-        input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: true }),
-      },
-    ],
+    id: "tokyo",
+    label: "東京（VIII・IX 系・A 帯）",
+    showRows: Object.freeze(["EPSG:6677", "EPSG:6676", "UTJCP:ZONE-A"]),
+    input: presetInput(TOKYO, { areaFilterEnabled: true, includeCustomProjections: true }),
   },
   {
-    id: "area-filter",
-    title: "地域で絞るかどうか",
-    options: [
-      {
-        id: "a",
-        label: "京都・地域で絞る（Japan）",
-        expectation:
-          "地域で絞るかどうかで候補の広さが分かれる。B では日本以外の CRS も並び、件数が大きく増える。どちらでもエラーにならず、A に戻すと A の一覧に戻る",
-        input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: true }),
-      },
-      {
-        id: "b",
-        label: "京都・地域で絞らない",
-        expectation:
-          "地域で絞るかどうかで候補の広さが分かれる。B では日本以外の CRS も並び、件数が大きく増える。どちらでもエラーにならず、A に戻すと A の一覧に戻る",
-        input: presetInput(KYOTO, { areaFilterEnabled: false, includeCustomProjections: true }),
-      },
-    ],
+    id: "no-custom",
+    label: "カスタムなし（B 帯なし）",
+    showRows: Object.freeze(["EPSG:6674"]),
+    input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: false }),
+  },
+  {
+    id: "world",
+    label: "地域で絞らない（世界）",
+    showRows: Object.freeze(["EPSG:6674"]),
+    input: presetInput(KYOTO, { areaFilterEnabled: false, includeCustomProjections: true }),
   },
 ]);
 
-/** Find one preset option by contrast id and option id. */
-export function findPreset(presetId, optionId) {
-  return PRESETS.find((preset) => preset.id === presetId)?.options.find((option) => option.id === optionId);
+/** Find one preset by its id. */
+export function findPreset(presetId) {
+  return PRESETS.find((preset) => preset.id === presetId);
 }
 
 /**

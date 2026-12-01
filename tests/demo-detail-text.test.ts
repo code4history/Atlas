@@ -8,13 +8,13 @@ describe("demo detail: WKT text", () => {
   });
 
   it("explains a missing WKT2 for a custom projection", () => {
-    expect(wktText({ wkt2: null, definitionType: "custom" })).toBe("No WKT2 definition for this custom projection.");
-    expect(wktText({ wkt2: null, definitionType: "user" })).toBe("No WKT2 definition for this user projection.");
+    expect(wktText({ wkt2: null, definitionType: "custom" })).toBe("この custom 投影には WKT2 定義がありません。");
+    expect(wktText({ wkt2: null, definitionType: "user" })).toBe("この user 投影には WKT2 定義がありません。");
   });
 
   it("does not call a proj.db row a custom projection when its WKT2 cannot be produced", () => {
     const text = wktText({ wkt2: null, definitionType: "projdb" });
     expect(text).not.toContain("custom");
-    expect(text).toBe("WKT2 is not available for this proj.db entry in the bundled proj-wasm runtime.");
+    expect(text).toBe("この proj.db の行は、同梱の proj-wasm ランタイムで WKT2 を作れません。");
   });
 });

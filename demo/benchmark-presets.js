@@ -5,14 +5,15 @@
  * `tests/benchmark-wiring.test.ts`) import these values, so the numbers and the expectation line
  * live here and nowhere else.
  *
+ * Each button label names the condition and the expected result in one line (no A/B contrast),
+ * and `expectation` is the one-line summary shown while that preset is pressed (35 characters
+ * at most); nothing is shown while no preset is pressed.
+ *
  * An option's `input` is what the controls of the page show: a dataset category, a point limit
  * (`"all"` or a number), the number of laps through that point set (`laps`) and a CRS scope. The
  * work count of a run is `laps` times the number of points selected, which is why it is written
  * as laps here instead of a raw number.
  */
-
-export const ENGINE_COVERAGE_EXPECTATION =
-  "エンジンの対応範囲で結果が分かれる。A は proj-wasm も proj4js も全点成功し、順方向の差は小さい（値は画面に出る）。B は proj-wasm だけが成功し、proj4js は全点が「pipeline を読めない」失敗になる（失敗が表に明示される）。";
 
 function presetInput(crsScope) {
   return Object.freeze({
@@ -30,22 +31,19 @@ export const BENCHMARK_PRESETS = Object.freeze([
     options: [
       {
         id: "a",
-        label: "A: 平面直角座標系 IX 系（EPSG:2451）・全地点",
-        expectation: ENGINE_COVERAGE_EXPECTATION,
+        label: "IX 系（EPSG:2451）・両エンジン成功",
+        expectation: "両エンジンが全点成功し、差は小さい",
         input: presetInput({ kind: "crs", id: "EPSG:2451" }),
       },
       {
         id: "b",
-        label: "B: 歴史グリッド B 帯（UTJCP:ZONE-B）・同じ地点",
-        expectation: ENGINE_COVERAGE_EXPECTATION,
+        label: "歴史グリッド B 帯・proj4js 全点失敗",
+        expectation: "proj4js は「pipeline を読めない」失敗",
         input: presetInput({ kind: "crs", id: "UTJCP:ZONE-B" }),
       },
     ],
   },
 ]);
-
-/** The one-line description shown while no preset is pressed. */
-export const NEUTRAL_EXPECTATION = "手で変えた入力（プリセットではない）。プリセットのボタンを押すと戻る。";
 
 /** Find one preset option by contrast id and option id. */
 export function findBenchmarkPreset(presetId, optionId) {
