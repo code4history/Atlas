@@ -1,5 +1,5 @@
 /**
- * Demo presets: every contrast in `demo/presets.js` must split with the real lookup engine.
+ * Demo presets: every preset in `demo/presets.js` must split with the real lookup engine.
  *
  * This file calls `listProjectedCrsFromProjWasm` (from `src`, not `dist`) with the exact inputs
  * the demo page uses and reads the arguments through the same `buildLookupOptions` helper the
@@ -37,9 +37,9 @@ async function listWithTimeout(
   }
 }
 
-function presetOptions(presetId: string, optionId: string): ListProjectedCrsFromProjWasmOptions {
-  const preset = findPreset(presetId, optionId);
-  if (preset === undefined) throw new Error(`preset ${presetId}:${optionId} is missing`);
+function presetOptions(presetId: string): ListProjectedCrsFromProjWasmOptions {
+  const preset = findPreset(presetId);
+  if (preset === undefined) throw new Error(`preset ${presetId} is missing`);
   return buildLookupOptions(preset.input);
 }
 
@@ -51,32 +51,32 @@ function hasAreaNameWithoutJapan(rows: ProjectedCrsInfo[]): boolean {
   return rows.some((row) => !row.areaName.includes("Japan"));
 }
 
-describe("demo presets: place", () => {
+describe("demo presets: kyoto and tokyo", () => {
   it(
     "moves the plane rectangular systems between Kyoto and Tokyo",
     async () => {
-      const a = await listWithTimeout(presetOptions("place", "a"));
-      const b = await listWithTimeout(presetOptions("place", "b"));
-      console.info(`[demo-presets] place: A ${a.length} rows, B ${b.length} rows`);
+      const kyoto = await listWithTimeout(presetOptions("kyoto"));
+      const tokyo = await listWithTimeout(presetOptions("tokyo"));
+      console.info(`[demo-presets] kyoto ${kyoto.length} rows, tokyo ${tokyo.length} rows`);
 
-      expect(ids(a)).toContain("EPSG:6674");
-      expect(ids(a)).not.toContain("EPSG:6677");
-      expect(ids(b)).toContain("EPSG:6677");
-      expect(ids(b)).toContain("EPSG:6676");
-      expect(ids(b)).not.toContain("EPSG:6674");
+      expect(ids(kyoto)).toContain("EPSG:6674");
+      expect(ids(kyoto)).not.toContain("EPSG:6677");
+      expect(ids(tokyo)).toContain("EPSG:6677");
+      expect(ids(tokyo)).toContain("EPSG:6676");
+      expect(ids(tokyo)).not.toContain("EPSG:6674");
     },
     CALL_TIMEOUT_MS * 2 + 60_000,
   );
 });
 
-describe("demo presets: historical-grid", () => {
+describe("demo presets: no-custom", () => {
   it(
-    "adds only the historical grid zone B and exactly one row",
+    "adds only the historical grid zone B and exactly one row when custom projections are in",
     async () => {
-      const without = await listWithTimeout(presetOptions("historical-grid", "a"));
-      const withGrid = await listWithTimeout(presetOptions("historical-grid", "b"));
+      const without = await listWithTimeout(presetOptions("no-custom"));
+      const withGrid = await listWithTimeout(presetOptions("kyoto"));
       console.info(
-        `[demo-presets] historical-grid: A ${without.length} rows, B ${withGrid.length} rows`,
+        `[demo-presets] no-custom ${without.length} rows, kyoto ${withGrid.length} rows`,
       );
 
       expect(ids(withGrid)).toContain("UTJCP:ZONE-B");
@@ -87,14 +87,14 @@ describe("demo presets: historical-grid", () => {
   );
 });
 
-describe("demo presets: area-filter", () => {
+describe("demo presets: world", () => {
   it(
-    "survives the no-filter sequence and returns the same A list after B and back",
+    "survives the no-filter sequence and returns the same kyoto list after world and back",
     async () => {
-      const a = presetOptions("area-filter", "a");
-      const b = presetOptions("area-filter", "b");
-      const bWithoutCustomProjections = buildLookupOptions({
-        ...findPreset("area-filter", "b")!.input,
+      const kyoto = presetOptions("kyoto");
+      const world = presetOptions("world");
+      const worldWithoutCustomProjections = buildLookupOptions({
+        ...findPreset("world")!.input,
         includeCustomProjections: false,
       });
 
@@ -111,13 +111,13 @@ describe("demo presets: area-filter", () => {
         return rows;
       };
 
-      const noArea = await run(bWithoutCustomProjections);
-      const noAreaCustom = await run(b);
-      const japanCustom = await run(a);
-      const noAreaAgain = await run(b);
+      const noArea = await run(worldWithoutCustomProjections);
+      const noAreaCustom = await run(world);
+      const japanCustom = await run(kyoto);
+      const noAreaAgain = await run(world);
 
       console.info(
-        `[demo-presets] area-filter: no area ${noArea.length} rows, no area + custom ${noAreaCustom.length} rows, ` +
+        `[demo-presets] world: no area ${noArea.length} rows, no area + custom ${noAreaCustom.length} rows, ` +
         `Japan + custom ${japanCustom.length} rows, no area again ${noAreaAgain.length} rows; ` +
         `excluded ${excludedByCall.join(", ")}`,
       );
@@ -127,22 +127,22 @@ describe("demo presets: area-filter", () => {
       expect(ids(japanCustom)).toContain("UTJCP:ZONE-B");
 
       // A round trip through the presets must not error and must come back to the same list.
-      const roundTripA = await run(a);
-      const roundTripB = await run(b);
-      const roundTripAAgain = await run(a);
+      const roundTripKyoto = await run(kyoto);
+      const roundTripWorld = await run(world);
+      const roundTripKyotoAgain = await run(kyoto);
 
       console.info(
-        `[demo-presets] area-filter round trip: A ${roundTripA.length} rows, B ${roundTripB.length} rows, ` +
-        `A again ${roundTripAAgain.length} rows`,
+        `[demo-presets] world round trip: kyoto ${roundTripKyoto.length} rows, world ${roundTripWorld.length} rows, ` +
+        `kyoto again ${roundTripKyotoAgain.length} rows`,
       );
 
-      for (const rows of [noArea, noAreaCustom, japanCustom, noAreaAgain, roundTripA, roundTripB, roundTripAAgain]) {
+      for (const rows of [noArea, noAreaCustom, japanCustom, noAreaAgain, roundTripKyoto, roundTripWorld, roundTripKyotoAgain]) {
         expect(rows.length).toBeGreaterThan(0);
       }
-      expect(roundTripB.length).toBeGreaterThan(roundTripA.length);
-      expect(hasAreaNameWithoutJapan(roundTripB)).toBe(true);
-      expect(ids(roundTripAAgain)).toEqual(ids(roundTripA));
-      expect(ids(japanCustom)).toEqual(ids(roundTripA));
+      expect(roundTripWorld.length).toBeGreaterThan(roundTripKyoto.length);
+      expect(hasAreaNameWithoutJapan(roundTripWorld)).toBe(true);
+      expect(ids(roundTripKyotoAgain)).toEqual(ids(roundTripKyoto));
+      expect(ids(japanCustom)).toEqual(ids(roundTripKyoto));
     },
     CALL_TIMEOUT_MS * 7 + 60_000,
   );

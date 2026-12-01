@@ -100,7 +100,28 @@ export function worldCopyXs(x: number, width: number, view: MapView, bleedPx = 0
 }
 
 /**
- * G9: bbox を画面上の矩形群へ変換する。
+ * G9: 点の番号を描くかどうかを返す。
+ *
+ * 自動の合わせで地図を引くと点の間隔が狭くなり、番号が重なって塊になる。
+ * 既に番号を描くと決めた点から `minGapPx` より近い点には番号を描かない
+ * （点の実体の丸はそのまま描く。隠すのは番号だけ）。
+ */
+export function markerNumberVisibility(
+  points: readonly [number, number][],
+  minGapPx = 28,
+): boolean[] {
+  const placed: [number, number][] = [];
+  return points.map((point) => {
+    const visible = placed.every(
+      ([x, y]) => Math.hypot(point[0] - x, point[1] - y) >= minGapPx,
+    );
+    if (visible) placed.push(point);
+    return visible;
+  });
+}
+
+/**
+ * G10: bbox を画面上の矩形群へ変換する。
  *
  * 幅は G7 の巡回幅から直接求める（west / east を独立に写した差を取らない）∴
  * 跨ぎ・非跨ぎを**同じ 1 本の式**で扱える。可視性は G8 の世界コピー反復が担う。
@@ -117,4 +138,40 @@ export function bboxScreenRects(bbox: LonLatBBox, view: MapView): ScreenRect[] {
   const height = Math.max(1, Math.abs(bottom - top));
 
   return worldCopyXs(left, width, view).map((x) => ({ x, y, width, height }));
+}
+
+/**
+ * bbox が視野に完全に収まっているかを返す。
+ *
+ * 判定は `bboxScreenRects` の矩形群に対して行う（跨ぎ bbox も世界コピーも同じ規則で扱う）。
+ * どれか 1 つのコピーが視野内に完全に収まっていれば true。
+ */
+export function isExtentVisible(bbox: LonLatBBox, view: MapView): boolean {
+  return bboxScreenRects(bbox, view).some(
+    (rect) =>
+      rect.x >= 0 &&
+      rect.y >= 0 &&
+      rect.x + rect.width <= view.width &&
+      rect.y + rect.height <= view.height,
+  );
+}
+
+/**
+ * bbox が視野に収まる zoom（2〜12 にクランプし、整数に切り下げ）。
+ *
+ * 経度幅は `lonSpanDegrees` の巡回幅を使う（跨ぎ bbox を補集合として測らない）。
+ * `size` には地図の実寸（幅・高さの px）を渡す。
+ */
+export function fitZoomForExtent(
+  extent: LonLatBBox,
+  size: { width: number; height: number },
+): number {
+  const lonSpan = Math.max(lonSpanDegrees(extent.west, extent.east), 0.01);
+  const latSpan = Math.max(extent.north - extent.south, 0.01);
+  const midLatRad = (((extent.north + extent.south) / 2) * Math.PI) / 180;
+  const zoomForWidth = Math.log2((size.width * 0.8 * 360) / (TILE_SIZE * lonSpan));
+  const zoomForHeight = Math.log2(
+    (size.height * 0.8 * 360 * Math.cos(midLatRad)) / (TILE_SIZE * latSpan),
+  );
+  return Math.max(2, Math.min(12, Math.floor(Math.min(zoomForWidth, zoomForHeight))));
 }

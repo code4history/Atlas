@@ -2,7 +2,6 @@ import { version as packageVersion } from "../package.json";
 import * as benchmarkEngineModule from "./benchmark-engine.js";
 import {
   BENCHMARK_PRESETS,
-  NEUTRAL_EXPECTATION,
   presetWorkCount,
 } from "./benchmark-presets.js";
 
@@ -399,7 +398,7 @@ function leavePreset() {
   if (!state.activePreset) return;
   state.activePreset = null;
   markPressed(null);
-  setExpectation(NEUTRAL_EXPECTATION);
+  setExpectation("");
 }
 
 async function applyPreset(preset, option) {
@@ -461,7 +460,7 @@ function reset() {
   state.status = state.ready ? "準備完了。" : state.status;
   syncControls(defaultControls());
   markPressed(null);
-  setExpectation(NEUTRAL_EXPECTATION);
+  setExpectation("");
   render();
 }
 
@@ -570,7 +569,7 @@ export function initBenchmark({ runtime, doc, engine: injected, data, modules } 
   bindControls();
   syncControls(defaultControls());
   markPressed(null);
-  setExpectation(NEUTRAL_EXPECTATION);
+  setExpectation("");
   render();
   enqueue(initialize);
 
