@@ -6,6 +6,7 @@ import {
   isExtentVisible,
   lonLatToScreen,
   lonSpanDegrees,
+  markerNumberVisibility,
   worldCopyXs,
   worldSizePx,
   type MapView,
@@ -196,5 +197,37 @@ describe("fitZoomForExtent は範囲が収まる zoom を返す", () => {
   it("(e) 跨ぎ bbox は補集合ではなく巡回幅で測る", () => {
     // 幅 193.31° の跨ぎ bbox。east - west（-166.69）で測ると zoom 12 まで寄ってしまう。
     expect(fitZoomForExtent({ west: 98.69, south: -60, east: -68, north: 66.67 }, size)).toBe(2);
+  });
+});
+
+describe("markerNumberVisibility は点の番号の重なりを避ける", () => {
+  it("(a) 離れた点にはすべて番号を描く", () => {
+    expect(markerNumberVisibility([[0, 0], [100, 0], [100, 100], [0, 100]])).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it("(b) 近い点には後から来た方の番号を描かない", () => {
+    // 自動の合わせで地図を引くと点が接近する。実体の丸は残し、番号だけを落とす。
+    // 4 番目の点は 1 番目の点からちょうど離れているので、番号は残る。
+    expect(markerNumberVisibility([[0, 0], [10, 0], [20, 0], [30, 0]])).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("(c) 既に番号を描いた点からの距離だけで決まる", () => {
+    // 2 番目の点は 1 番目から遠く、3 番目と近い → 2 番目は残り、3 番目だけが落ちる。
+    expect(markerNumberVisibility([[0, 0], [100, 0], [110, 0]])).toEqual([true, true, false]);
+  });
+
+  it("(d) 境界（ちょうど minGapPx）は番号を描く", () => {
+    expect(markerNumberVisibility([[0, 0], [28, 0]], 28)).toEqual([true, true]);
+    expect(markerNumberVisibility([[0, 0], [27.9, 0]], 28)).toEqual([true, false]);
   });
 });

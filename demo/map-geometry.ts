@@ -100,7 +100,28 @@ export function worldCopyXs(x: number, width: number, view: MapView, bleedPx = 0
 }
 
 /**
- * G9: bbox を画面上の矩形群へ変換する。
+ * G9: 点の番号を描くかどうかを返す。
+ *
+ * 自動の合わせで地図を引くと点の間隔が狭くなり、番号が重なって塊になる。
+ * 既に番号を描くと決めた点から `minGapPx` より近い点には番号を描かない
+ * （点の実体の丸はそのまま描く。隠すのは番号だけ）。
+ */
+export function markerNumberVisibility(
+  points: readonly [number, number][],
+  minGapPx = 28,
+): boolean[] {
+  const placed: [number, number][] = [];
+  return points.map((point) => {
+    const visible = placed.every(
+      ([x, y]) => Math.hypot(point[0] - x, point[1] - y) >= minGapPx,
+    );
+    if (visible) placed.push(point);
+    return visible;
+  });
+}
+
+/**
+ * G10: bbox を画面上の矩形群へ変換する。
  *
  * 幅は G7 の巡回幅から直接求める（west / east を独立に写した差を取らない）∴
  * 跨ぎ・非跨ぎを**同じ 1 本の式**で扱える。可視性は G8 の世界コピー反復が担う。

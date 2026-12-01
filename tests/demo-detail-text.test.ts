@@ -15,6 +15,6 @@ describe("demo detail: WKT text", () => {
   it("does not call a proj.db row a custom projection when its WKT2 cannot be produced", () => {
     const text = wktText({ wkt2: null, definitionType: "projdb" });
     expect(text).not.toContain("custom");
-    expect(text).toContain("proj.db");
+    expect(text).toBe("この proj.db の行は、同梱の proj-wasm ランタイムで WKT2 を作れません。");
   });
 });

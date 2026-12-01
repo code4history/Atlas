@@ -16,7 +16,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { initBenchmark } from "../demo/benchmark.js";
 import * as benchmarkEngine from "../demo/benchmark-engine.js";
 import type { BenchmarkResult, BenchmarkPlace } from "../demo/benchmark-engine.js";
-import { ENGINE_COVERAGE_EXPECTATION, NEUTRAL_EXPECTATION } from "../demo/benchmark-presets.js";
+import { findBenchmarkPreset } from "../demo/benchmark-presets.js";
 import { version as packageVersion } from "../package.json";
 
 const testsDir = dirname(fileURLToPath(import.meta.url));
@@ -195,7 +195,7 @@ describe("benchmark wiring: preset buttons", () => {
     expect(call.places.every((place: BenchmarkPlace) => place.category === "mountain-summit")).toBe(true);
 
     expect(pressedButtons()).toEqual(["engine-coverage:a"]);
-    expect(text("preset-expectation")).toBe(ENGINE_COVERAGE_EXPECTATION);
+    expect(text("preset-expectation")).toBe(findBenchmarkPreset("engine-coverage", "a")?.expectation);
   });
 
   it("button engine-coverage:b uses the same points and the historical grid", async () => {
@@ -229,7 +229,7 @@ describe("benchmark wiring: preset buttons", () => {
     category.dispatchEvent(new Event("change", { bubbles: true }));
 
     expect(pressedButtons()).toEqual([]);
-    expect(text("preset-expectation")).toBe(NEUTRAL_EXPECTATION);
+    expect(text("preset-expectation")).toBe("");
     expect(engine.runBenchmark).toHaveBeenCalledTimes(1);
   });
 });

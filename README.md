@@ -342,13 +342,14 @@ in [CHANGELOG.md](./CHANGELOG.md).
 - Benchmark demo: `demo/benchmark.html` (proj-wasm against proj4js on the same points and CRSs: elapsed time, success and failure counts, round-trip error, the difference of the two engines' forward output, and the message behind every failure; bundled Japan place data with its sources in `demo/data/benchmark-places.provenance.json`)
 - GitHub Pages target: `https://code4history.github.io/Atlas/`
 
-The demo page has three preset contrasts. Each contrast has an A and a B button:
+The demo page has four presets. Each button name states the condition and the expected result:
 
-- `place`: the same filters over Kyoto (A) and over Tokyo (B), so the candidate plane rectangular systems change (VI on one side, VIII and IX on the other).
-- `historical-grid`: the Kyoto extent with the historical grid projections off (A) and on (B). B adds `UTJCP:ZONE-B` and exactly one row.
-- `area-filter`: the Kyoto extent with the Japan area filter on (A) and off (B). Without the filter, CRSs from outside Japan join the list.
+- `京都（VI 系・B 帯）` (Kyoto): the Kyoto extent finds the plane rectangular VI system (`EPSG:6674`) and the historical grid zone B (`UTJCP:ZONE-B`).
+- `東京（VIII・IX 系・A 帯）` (Tokyo): the Tokyo extent finds the VIII and IX systems and the historical grid zone A.
+- `カスタムなし（B 帯なし）` (no custom projections): the Kyoto extent without the historical grid projections, so zone B is absent.
+- `地域で絞らない（世界）` (no area filter): the Kyoto extent without the Japan area filter, so CRSs from outside Japan join the list.
 
-Pressing a preset puts markers on the four corners of its extent, fits the map to it, runs one lookup, and writes a one-line description of what should be visible. The existing toggles, area select and map controls keep working afterwards.
+Pressing a preset puts markers on the four corners of its extent, fits the map to it and runs one lookup. Selecting a candidate row draws that CRS range as a blue frame on the map and fits the view to the frame when it is out of view. The 選んだ CRS の範囲へ and 日本全体 buttons move the view as well. The toggles, area select and map controls keep working afterwards.
 
 ## License
 

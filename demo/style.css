@@ -1,5 +1,10 @@
-/* One-screen layout: a fixed header (two rows) and a two-column main area. */
-body.c4h-app {
+/*
+ * One-screen layout for the candidate CRS lookup page only.
+ * Every rule is scoped to `body.atlas-lookup`, so the benchmark page (which shares
+ * `demo-shell.css` and its own `benchmark.css`) keeps the ordinary scrolling shell.
+ */
+
+body.atlas-lookup {
   height: 100vh;
   display: flex;
   flex-direction: column;
@@ -7,28 +12,28 @@ body.c4h-app {
 }
 
 /* Row 1: back link, title, presets, status, reset. */
-.c4h-header {
+body.atlas-lookup .c4h-header {
   flex-wrap: nowrap;
   gap: 6px;
   padding: 8px 12px;
 }
 
-.c4h-header h1 {
+body.atlas-lookup .c4h-header h1 {
   font-size: 12px;
 }
 
-.c4h-header .c4h-header-btn {
+body.atlas-lookup .c4h-header .c4h-header-btn {
   padding: 5px 10px;
 }
 
-.c4h-status {
+body.atlas-lookup .c4h-status {
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 /* Row 2: filters and the map range buttons. */
-.atlas-filter-bar {
+body.atlas-lookup .atlas-filter-bar {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -38,18 +43,18 @@ body.c4h-app {
   font-size: 12px;
 }
 
-.atlas-filter-bar label {
+body.atlas-lookup .atlas-filter-bar label {
   font-size: 12px;
 }
 
-.atlas-filter-bar select {
+body.atlas-lookup .atlas-filter-bar select {
   padding: 3px 6px;
   border-radius: 4px;
   border: none;
   font-size: 12px;
 }
 
-.atlas-toggle {
+body.atlas-lookup .atlas-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -57,7 +62,7 @@ body.c4h-app {
   white-space: nowrap;
 }
 
-.atlas-view-btn {
+body.atlas-lookup .atlas-view-btn {
   padding: 4px 10px;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 4px;
@@ -68,17 +73,17 @@ body.c4h-app {
   white-space: nowrap;
 }
 
-.atlas-view-btn:hover {
+body.atlas-lookup .atlas-view-btn:hover {
   background: rgba(255, 255, 255, 0.12);
 }
 
-.atlas-view-btn:disabled {
+body.atlas-lookup .atlas-view-btn:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
 /* Main: map on the left (about 56%), candidates and detail on the right. */
-.atlas-main {
+body.atlas-lookup .atlas-main {
   flex: 1;
   min-height: 0;
   display: grid;
@@ -87,7 +92,7 @@ body.c4h-app {
   padding: 10px 12px;
 }
 
-.atlas-map-col {
+body.atlas-lookup .atlas-map-col {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -95,14 +100,14 @@ body.c4h-app {
   gap: 4px;
 }
 
-.atlas-panel-head {
+body.atlas-lookup .atlas-panel-head {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 22px;
 }
 
-.atlas-panel-hint {
+body.atlas-lookup .atlas-panel-hint {
   margin: 0;
   font-size: 12px;
   color: #667;
@@ -111,7 +116,7 @@ body.c4h-app {
   text-overflow: ellipsis;
 }
 
-.c4h-panel-label {
+body.atlas-lookup .c4h-panel-label {
   padding: 2px 12px;
   border-radius: 4px;
   text-align: left;
@@ -119,25 +124,25 @@ body.c4h-app {
   white-space: nowrap;
 }
 
-.atlas-map-board {
+body.atlas-lookup .atlas-map-board {
   position: relative;
   flex: 1;
   width: 100%;
   min-height: 0;
 }
 
-.atlas-tile-layer,
-#map-canvas {
+body.atlas-lookup .atlas-tile-layer,
+body.atlas-lookup #map-canvas {
   position: absolute;
   inset: 0;
 }
 
-.atlas-tile-layer {
+body.atlas-lookup .atlas-tile-layer {
   overflow: hidden;
   background: #dce8ee;
 }
 
-.atlas-tile-layer img {
+body.atlas-lookup .atlas-tile-layer img {
   position: absolute;
   width: 256px;
   height: 256px;
@@ -145,7 +150,7 @@ body.c4h-app {
   -webkit-user-drag: none;
 }
 
-#map-canvas {
+body.atlas-lookup #map-canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -153,7 +158,7 @@ body.c4h-app {
   touch-action: none;
 }
 
-.atlas-map-attribution {
+body.atlas-lookup .atlas-map-attribution {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -164,24 +169,24 @@ body.c4h-app {
   background: rgba(255, 255, 255, 0.8);
 }
 
-.atlas-map-attribution a {
+body.atlas-lookup .atlas-map-attribution a {
   color: #0078a8;
 }
 
-#map-canvas.dragging {
+body.atlas-lookup #map-canvas.dragging {
   cursor: grabbing;
 }
 
-.atlas-map-board.is-disabled {
+body.atlas-lookup .atlas-map-board.is-disabled {
   opacity: 0.62;
 }
 
-.atlas-map-board.is-disabled #map-canvas {
+body.atlas-lookup .atlas-map-board.is-disabled #map-canvas {
   cursor: wait;
 }
 
 /* Right column: the candidate table above, the selected CRS detail below. */
-.atlas-side-col {
+body.atlas-lookup .atlas-side-col {
   display: grid;
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
@@ -189,31 +194,31 @@ body.c4h-app {
   min-height: 0;
 }
 
-.atlas-card {
+body.atlas-lookup .atlas-card {
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
 
-.atlas-card-header {
-  padding: 8px 12px;
+body.atlas-lookup .atlas-card-header {
+  padding: 6px 12px;
   border-bottom: 1px solid #dde2ea;
 }
 
-.atlas-card-title-row {
+body.atlas-lookup .atlas-card-title-row {
   display: flex;
   align-items: baseline;
   gap: 10px;
 }
 
-.atlas-card-header h2 {
+body.atlas-lookup .atlas-card-header h2 {
   font-size: 13px;
   color: #1a2744;
   white-space: nowrap;
 }
 
-.atlas-result-count-line {
+body.atlas-lookup .atlas-result-count-line {
   display: flex;
   align-items: baseline;
   gap: 10px;
@@ -221,80 +226,95 @@ body.c4h-app {
   margin-top: 2px;
 }
 
-.atlas-result-count-line p {
+body.atlas-lookup .atlas-result-count-line p {
   margin: 0;
   font-size: 12px;
   color: #1a2744;
 }
 
-.atlas-result-summary {
+body.atlas-lookup .atlas-result-summary {
   font-size: 12px;
   color: #667;
   margin: 0;
 }
 
-.atlas-table-scroll {
+body.atlas-lookup .atlas-table-scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
 }
 
-table {
+body.atlas-lookup table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
+  table-layout: fixed;
 }
 
-th,
-td {
-  padding: 6px 10px;
+/* Fixed columns: ID 22% / 名称 43% / 地域 35%, so a wide region name cannot crush the others. */
+body.atlas-lookup .atlas-col-id {
+  width: 22%;
+}
+
+body.atlas-lookup .atlas-col-name {
+  width: 43%;
+}
+
+body.atlas-lookup .atlas-col-area {
+  width: 35%;
+}
+
+body.atlas-lookup th,
+body.atlas-lookup td {
+  padding: 3px 10px;
   border-bottom: 1px solid #eef0f4;
   text-align: left;
   vertical-align: top;
-}
-
-tbody tr {
-  cursor: pointer;
-}
-
-tbody tr.selected {
-  background: #e8f0fe;
-}
-
-/* One line per candidate so more rows fit; the full area text is in the cell title. */
-td {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-td.atlas-area-cell {
-  max-width: 0;
-  width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+body.atlas-lookup tbody tr {
+  cursor: pointer;
 }
 
-.atlas-detail-body {
+body.atlas-lookup tbody tr.selected {
+  background: #e8f0fe;
+}
+
+/*
+ * The detail box scrolls nowhere as a whole: the two text frames own their scrolling.
+ * PROJ keeps its previous height cap; WKT takes whatever height is left.
+ */
+body.atlas-lookup .atlas-detail-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  padding: 10px 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px;
   font-size: 12px;
   line-height: 1.6;
 }
 
-.atlas-detail-body dl {
-  display: grid;
-  grid-template-columns: 84px 1fr;
-  gap: 3px 10px;
-  margin-bottom: 8px;
+body.atlas-lookup .atlas-detail-body > * {
+  flex: 0 0 auto;
 }
 
-.atlas-detail-body dt {
+body.atlas-lookup .atlas-detail-body dl {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 2px 10px;
+  margin-bottom: 6px;
+}
+
+body.atlas-lookup .atlas-detail-body dt {
   font-weight: 700;
   color: #1a2744;
 }
 
-.atlas-detail-body dd {
+body.atlas-lookup .atlas-detail-body dd {
   margin: 0;
   color: #444;
   word-break: break-word;
@@ -302,55 +322,64 @@ td.atlas-area-cell {
 
 /* Long values (name, area) stay on two lines so both text frames remain in view.
    The clamp lives on a span because a grid item cannot stay a `-webkit-box`. */
-.atlas-clamp {
+body.atlas-lookup .atlas-clamp {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.atlas-detail-meta {
+body.atlas-lookup .atlas-detail-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-size: 12px;
   color: #444;
 }
 
-.atlas-detail-meta b {
+body.atlas-lookup .atlas-detail-meta b {
   font-weight: 400;
   color: #1a2744;
 }
 
-.atlas-detail-body strong {
+body.atlas-lookup .atlas-detail-body strong {
   display: block;
-  margin-top: 4px;
+  margin-top: 2px;
   color: #1a2744;
 }
 
-.atlas-detail-body pre {
+body.atlas-lookup .atlas-detail-body pre {
   white-space: pre-wrap;
   word-break: break-word;
   background: #f8f9fb;
   border: 1px solid #eef0f4;
-  padding: 6px 8px;
+  padding: 4px 8px;
   border-radius: 4px;
-  margin-top: 4px;
-  max-height: 76px;
+  margin-top: 2px;
   overflow: auto;
 }
 
-.empty {
+body.atlas-lookup .atlas-pre-proj {
+  max-height: 76px;
+}
+
+body.atlas-lookup .atlas-pre-wkt {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+body.atlas-lookup .empty {
   color: #667;
 }
 
-.error {
+body.atlas-lookup .error {
   color: #c0392b;
 }
 
 /* Preset buttons live in the header row; the label of each says the condition and the result. */
-.atlas-preset-bar {
+body.atlas-lookup .atlas-preset-bar {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -359,68 +388,65 @@ td.atlas-area-cell {
   overflow: hidden;
 }
 
-.atlas-preset-group {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.atlas-preset-group + .atlas-preset-group {
-  border-left: 1px solid rgba(255, 255, 255, 0.2);
-  padding-left: 5px;
-}
-
-.atlas-preset-btn {
+body.atlas-lookup .atlas-preset-btn {
   border: 1px solid rgba(255, 255, 255, 0.3);
   background: transparent;
   color: #fff;
   border-radius: 4px;
-  padding: 4px 5px;
-  font-size: 11px;
+  padding: 4px 6px;
+  font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
 }
 
-.atlas-preset-btn:hover {
+body.atlas-lookup .atlas-preset-btn:hover {
   background: rgba(255, 255, 255, 0.12);
 }
 
-.atlas-preset-btn[aria-pressed="true"] {
+body.atlas-lookup .atlas-preset-btn[aria-pressed="true"] {
   border-color: #3a7bd5;
   background: #3a7bd5;
   color: #fff;
 }
 
-.atlas-preset-btn:disabled {
+body.atlas-lookup .atlas-preset-btn:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.c4h-portal-footer {
+body.atlas-lookup .c4h-portal-footer {
   padding: 4px 16px;
   font-size: 11px;
 }
 
+/* Narrow header: the presets wrap onto their own line instead of being cut off. */
+@media (max-width: 1155px) {
+  body.atlas-lookup .c4h-header {
+    flex-wrap: wrap;
+  }
+
+  body.atlas-lookup .atlas-preset-bar {
+    flex-wrap: wrap;
+    overflow: visible;
+    flex-basis: 100%;
+  }
+}
+
 @media (max-width: 1100px) {
-  body.c4h-app {
+  body.atlas-lookup {
     height: auto;
     overflow: auto;
   }
 
-  .c4h-header {
-    flex-wrap: wrap;
-  }
-
-  .atlas-main {
+  body.atlas-lookup .atlas-main {
     grid-template-columns: 1fr;
   }
 
-  .atlas-map-board {
+  body.atlas-lookup .atlas-map-board {
     min-height: 320px;
   }
 
-  .atlas-side-col {
+  body.atlas-lookup .atlas-side-col {
     grid-template-rows: auto auto;
   }
 }

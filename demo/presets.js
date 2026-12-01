@@ -6,7 +6,12 @@
  * A typo shows up as a test whose contrast no longer splits.
  *
  * Each button label names the condition and the expected result in one line
- * (like `横シアー 10°（affine）`), so the page needs no separate explanation line.
+ * (like `京都（VI 系・B 帯）`), so the page needs no separate explanation line.
+ *
+ * `showRows` lists the candidate rows the label promises. After the lookup the demo selects the
+ * first one that is in the result, draws its range on the map and brings the row into view.
+ * The custom rows are listed at the top of the table, so a label row like `B 帯` stays visible
+ * at the first line even when the selection scrolls.
  *
  * `buildLookupOptions` is the single place that copies a preset input onto the arguments of
  * `listProjectedCrsFromProjWasm`; the demo and the tests both use it so the copy cannot drift.
@@ -42,55 +47,34 @@ function presetInput(extent, { areaFilterEnabled, includeCustomProjections }) {
 
 export const PRESETS = Object.freeze([
   {
-    id: "place",
-    options: [
-      {
-        id: "a",
-        label: "京都（VI 系・B 帯）",
-        input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: true }),
-      },
-      {
-        id: "b",
-        label: "東京（VIII・IX 系・A 帯）",
-        input: presetInput(TOKYO, { areaFilterEnabled: true, includeCustomProjections: true }),
-      },
-    ],
+    id: "kyoto",
+    label: "京都（VI 系・B 帯）",
+    showRows: Object.freeze(["EPSG:6674", "UTJCP:ZONE-B"]),
+    input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: true }),
   },
   {
-    id: "historical-grid",
-    options: [
-      {
-        id: "a",
-        label: "カスタムなし（B 帯なし）",
-        input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: false }),
-      },
-      {
-        id: "b",
-        label: "カスタムあり（B 帯あり）",
-        input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: true }),
-      },
-    ],
+    id: "tokyo",
+    label: "東京（VIII・IX 系・A 帯）",
+    showRows: Object.freeze(["EPSG:6677", "EPSG:6676", "UTJCP:ZONE-A"]),
+    input: presetInput(TOKYO, { areaFilterEnabled: true, includeCustomProjections: true }),
   },
   {
-    id: "area-filter",
-    options: [
-      {
-        id: "a",
-        label: "地域で絞る（日本）",
-        input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: true }),
-      },
-      {
-        id: "b",
-        label: "地域で絞らない（世界）",
-        input: presetInput(KYOTO, { areaFilterEnabled: false, includeCustomProjections: true }),
-      },
-    ],
+    id: "no-custom",
+    label: "カスタムなし（B 帯なし）",
+    showRows: Object.freeze(["EPSG:6674"]),
+    input: presetInput(KYOTO, { areaFilterEnabled: true, includeCustomProjections: false }),
+  },
+  {
+    id: "world",
+    label: "地域で絞らない（世界）",
+    showRows: Object.freeze(["EPSG:6674"]),
+    input: presetInput(KYOTO, { areaFilterEnabled: false, includeCustomProjections: true }),
   },
 ]);
 
-/** Find one preset option by contrast id and option id. */
-export function findPreset(presetId, optionId) {
-  return PRESETS.find((preset) => preset.id === presetId)?.options.find((option) => option.id === optionId);
+/** Find one preset by its id. */
+export function findPreset(presetId) {
+  return PRESETS.find((preset) => preset.id === presetId);
 }
 
 /**

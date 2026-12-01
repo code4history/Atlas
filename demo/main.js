@@ -7,6 +7,7 @@ import {
   lonLatToScreen,
   lonLatToWorld,
   lonSpanDegrees,
+  markerNumberVisibility,
   screenToLonLat,
   worldCopyXs,
   worldToLonLat,
@@ -217,7 +218,7 @@ function drawRect(ctx, bbox, style) {
 function renderMap() {
   const canvas = dom.getElementById("map-canvas");
   const size = mapSize();
-  dom.getElementById("map-label").textContent = `地図（zoom ${state.zoom}）`;
+  dom.getElementById("map-label").textContent = `地図（ズーム ${state.zoom}）`;
   if (canvas) {
     if (canvas.width !== size.width) canvas.width = size.width;
     if (canvas.height !== size.height) canvas.height = size.height;
@@ -245,8 +246,9 @@ function renderMap() {
     });
   }
 
-  state.markers.forEach((point, index) => {
-    const [x, y] = lonLatToScreen(point, view());
+  const markerScreens = state.markers.map((point) => lonLatToScreen(point, view()));
+  const numberVisible = markerNumberVisibility(markerScreens);
+  markerScreens.forEach(([x, y], index) => {
     for (const copyX of worldCopyXs(x, 0, view(), MARKER_BLEED_PX)) {
       ctx.fillStyle = "#e74c3c";
       ctx.strokeStyle = "#fff";
@@ -255,9 +257,11 @@ function renderMap() {
       ctx.arc(copyX, y, 7, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#1a2744";
-      ctx.font = "bold 13px Helvetica Neue";
-      ctx.fillText(String(index + 1), copyX + 10, y - 10);
+      if (numberVisible[index]) {
+        ctx.fillStyle = "#1a2744";
+        ctx.font = "bold 13px Helvetica Neue";
+        ctx.fillText(String(index + 1), copyX + 10, y - 10);
+      }
     }
   });
 }
@@ -268,6 +272,12 @@ function resultCaption() {
   if (state.queryState === "error") return "検索に失敗しました。";
   if (!state.rows.length) return "";
   return `候補 ${state.rows.length} 件`;
+}
+
+/** Custom projection rows sit at the top of the table so their zone rows stay in the first lines. */
+function customRowsFirst(rows) {
+  const isCustom = (row) => row.definitionType === "custom" || row.definitionType === "user";
+  return [...rows].sort((left, right) => Number(isCustom(right)) - Number(isCustom(left)));
 }
 
 function renderTable() {
@@ -281,10 +291,10 @@ function renderTable() {
   } else if (!state.rows.length) {
     body.innerHTML = '<tr><td colspan="3" class="empty">条件に合う候補はありません。</td></tr>';
   } else {
-    body.innerHTML = state.rows.map((row) => `
+    body.innerHTML = customRowsFirst(state.rows).map((row) => `
       <tr data-id="${escapeHtml(row.id)}" class="${row.id === state.selectedId ? "selected" : ""}">
         <td>${escapeHtml(row.id)}</td>
-        <td>${escapeHtml(row.name)}</td>
+        <td class="atlas-name-cell" title="${escapeHtml(row.name)}">${escapeHtml(row.name)}</td>
         <td class="atlas-area-cell" title="${escapeHtml(row.areaName)}">${escapeHtml(row.areaName)}</td>
       </tr>
     `).join("");
@@ -316,6 +326,7 @@ function renderTable() {
       state.queryState === "ready" && state.excludedCount > 0
         ? `除外: ${state.excludedCount} 件`
         : "";
+    excluded.title = "地球外の CRS・PROJ 文字列にできない行";
   }
 }
 
@@ -358,9 +369,9 @@ function renderDetail() {
       <span>出典 <code>${escapeHtml((row.source ?? []).join(" / ") || "proj.db")}</code></span>
     </p>
     <strong>PROJ</strong>
-    <pre>${escapeHtml(row.pipeline ?? row.proj4)}</pre>
+    <pre class="atlas-pre-proj">${escapeHtml(row.pipeline ?? row.proj4)}</pre>
     <strong>WKT</strong>
-    <pre>${escapeHtml(wktText(row))}</pre>
+    <pre class="atlas-pre-wkt">${escapeHtml(wktText(row))}</pre>
   `;
 }
 
@@ -404,7 +415,8 @@ async function runLookup() {
     return;
   }
 
-  const options = buildLookupOptions(currentLookupInput(), { autoArea: deriveAutoArea() });
+  const autoArea = deriveAutoArea();
+  const options = buildLookupOptions(currentLookupInput(), { autoArea });
   state.queryState = "loading";
   state.status = "検索中...";
   render();
@@ -420,7 +432,8 @@ async function runLookup() {
     state.excludedCount = excluded.length;
     state.outsideJapanCount = state.rows.filter((row) => !String(row.areaName).includes("Japan")).length;
     state.queryState = "ready";
-    state.status = "検索しました。";
+    state.status =
+      state.areaMode === "auto" && autoArea ? `検索しました（地域: ${autoArea}）` : "検索しました。";
   } catch (error) {
     state.rows = [];
     state.queryState = "error";
@@ -535,14 +548,12 @@ function bindControls() {
     enqueue(runLookup);
   };
   dom.getElementById("clear-button").onclick = () => {
-    state.markers = [];
-    state.rows = [];
-    state.selectedId = null;
-    state.queryState = "idle";
-    state.error = null;
-    state.excludedCount = 0;
-    state.outsideJapanCount = 0;
+    // リセットはフィルタと地図の位置も初期（日本・既定のつまみ）へ戻す。
+    const { runtimeReady } = state;
+    resetState();
+    state.runtimeReady = runtimeReady;
     state.status = "リセットしました。";
+    syncControls();
     leavePreset();
     render();
   };
@@ -630,25 +641,20 @@ function renderPresetBar() {
   if (!bar) return;
   while (bar.firstChild) bar.removeChild(bar.firstChild);
   for (const preset of PRESETS) {
-    const group = dom.createElement("div");
-    group.className = "atlas-preset-group";
-    for (const option of preset.options) {
-      const button = dom.createElement("button");
-      button.type = "button";
-      button.className = "atlas-preset-btn";
-      button.dataset.preset = `${preset.id}:${option.id}`;
-      button.textContent = option.label;
-      button.setAttribute("aria-pressed", "false");
-      button.addEventListener("click", () => enqueue(() => applyPreset(preset, option)));
-      group.appendChild(button);
-    }
-    bar.appendChild(group);
+    const button = dom.createElement("button");
+    button.type = "button";
+    button.className = "atlas-preset-btn";
+    button.dataset.preset = preset.id;
+    button.textContent = preset.label;
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => enqueue(() => applyPreset(preset)));
+    bar.appendChild(button);
   }
 }
 
-async function applyPreset(preset, option) {
-  const input = option.input;
-  state.activePreset = `${preset.id}:${option.id}`;
+async function applyPreset(preset) {
+  const input = preset.input;
+  state.activePreset = preset.id;
   state.areaFilterEnabled = input.areaFilterEnabled;
   state.areaMode = input.areaMode;
   state.includeCustomProjections = input.includeCustomProjections;
@@ -661,6 +667,13 @@ async function applyPreset(preset, option) {
   syncControls();
   markPressed(state.activePreset);
   await runLookup();
+  // ラベルが約束する行を選ぶ。選んだ行は青い枠と詳細が出るうえ、表の見える位置へ送られる。
+  const showId = preset.showRows.find((id) => state.rows.some((row) => row.id === id));
+  if (showId) {
+    state.selectedId = showId;
+    autoFitToSelection();
+    render();
+  }
 }
 
 /**
