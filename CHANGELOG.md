@@ -9,6 +9,9 @@ Notable changes to this project are recorded here. Versions follow [Semantic Ver
 
 The stable release with the same content as 1.0.0-rc.3 (version number only). See the entries up to 1.0.0-rc.3 for the changes.
 
+- 実行時の依存 `proj-wasm` は prerelease の `0.1.0-alpha8` に厳密に固定したままです。proj-wasm 0.1.0 は実行時ファイルの構成が変わり（Atlas はこれらを再配布し、ブラウザ向けに読み込み元を差し替えています）、同時に生かせる PROJ object の数に上限が付いて `area` なしの検索が失敗するため、移行は別の変更として行います。
+- The runtime dependency `proj-wasm` stays pinned exactly to the prerelease `0.1.0-alpha8`. proj-wasm 0.1.0 changes the set of runtime files (which Atlas redistributes, and whose location it sets for browsers) and caps the number of live PROJ objects, which makes a search without `area` fail; moving to it is a change of its own.
+
 ## [1.0.0-rc.3] - 2026-12-02
 
 ### Changed
