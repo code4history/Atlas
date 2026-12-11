@@ -18,7 +18,7 @@ Atlas searches `proj.db` through `proj-wasm` and can optionally merge JSON-defin
 ## Requirements
 
 - Node.js >= 22
-- pnpm >= 10 for development
+- pnpm 12.x for development (CI is pinned to 12.x)
 
 ## Installation
 

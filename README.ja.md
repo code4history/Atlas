@@ -18,7 +18,7 @@ English README is [here](./README.md).
 ## 要件
 
 - Node.js >= 22
-- 開発時の pnpm >= 10
+- 開発時の pnpm は 12 系（CI も 12 系に固定している）
 
 ## インストール
 
