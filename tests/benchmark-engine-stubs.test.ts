@@ -36,19 +36,42 @@ function makeRuntime(rows: StubRow[]): BenchmarkRuntime {
  * A proj-wasm stub that scales degrees to metres by 1000 (so the forward output is easy to
  * recognise) and refuses the definitions in `failing`.
  */
-function makeProjWasmStub(failing: readonly string[] = []) {
+function makeProjWasmStub(failing: readonly string[] = [], { keepNetwork = false } = {}) {
   const refused = new Set(failing);
   const refuse = (definition: string) => {
     if (refused.has(definition)) throw new Error("stub: the engine refused the definition");
   };
+  /** Every context the stub made, with its network setting (PROJ starts with it on). */
+  const contexts: Array<{ network: number }> = [];
+  /** One entry per object created: whether it came with a context made here, and its setting. */
+  const creations: Array<{ fn: string; network: number | undefined }> = [];
+  const recordCreation = (fn: string, context: unknown) => {
+    const known = contexts.find((c) => c === context);
+    creations.push({ fn, network: known?.network });
+  };
   return {
     PJ_FWD: 1,
     PJ_INV: -1,
-    async projCreate({ definition }: { definition: string }) {
+    contexts,
+    creations,
+    async contextCreate() {
+      const context = { network: 1 };
+      contexts.push(context);
+      return context;
+    },
+    async projContextSetEnableNetwork({ context, enabled }: { context: { network: number }; enabled: number }) {
+      if (!keepNetwork) context.network = enabled;
+    },
+    async projContextIsNetworkEnabled({ context }: { context: { network: number } }) {
+      return context.network;
+    },
+    async projCreate({ context, definition }: { context?: unknown; definition: string }) {
+      recordCreation("projCreate", context);
       refuse(definition);
       return { definition };
     },
-    async projCreateCrsToCrs({ target_crs }: { target_crs: string }) {
+    async projCreateCrsToCrs({ context, target_crs }: { context?: unknown; target_crs: string }) {
+      recordCreation("projCreateCrsToCrs", context);
       refuse(target_crs);
       return { definition: target_crs };
     },
@@ -251,5 +274,56 @@ describe("benchmark engine: a point that fails on one engine", () => {
     expect(row.proj4js.failures[0].message).toContain("stub: the engine threw on one point");
     expect(row.projWasm.success).toBe(4);
     expect(row.status).toBe("failed");
+  });
+});
+
+describe("benchmark engine: PROJ stays off the network", () => {
+  const rows: StubRow[] = [
+    { id: "EPSG:2451", name: "plane rectangular IX", proj4: MERCATOR_DEFINITION },
+    {
+      id: "UTJCP:ZONE-B",
+      name: "historical grid zone B",
+      proj4: "+proj=pipeline +step +proj=longlat +step +proj=merc +datum=WGS84 +units=m +no_defs",
+    },
+  ];
+  const proj4js = () => ({
+    forward: ([lon, lat]: [number, number]) => [lon * 1000, lat * 1000],
+    inverse: ([x, y]: [number, number]) => [x / 1000, y / 1000],
+  });
+
+  it("creates every proj-wasm object in one context with the network turned off", async () => {
+    const projWasm = makeProjWasmStub();
+    const result = await runBenchmark({
+      places: placesOf(2),
+      workCount: 2,
+      targetIds: rows.map((row) => row.id),
+      runtime: makeRuntime(rows),
+      projWasm,
+      proj4js,
+    });
+
+    expect(result.totals.projWasm.failure).toBe(0);
+    expect(projWasm.creations.map((c) => c.fn).sort()).toEqual(["projCreate", "projCreateCrsToCrs"]);
+    expect(projWasm.creations.every((c) => c.network === 0)).toBe(true);
+    // The context is made once per module and reused for every row.
+    expect(projWasm.contexts).toHaveLength(1);
+  });
+
+  it("fails the rows instead of using a context that kept the network on", async () => {
+    const projWasm = makeProjWasmStub([], { keepNetwork: true });
+    const result = await runBenchmark({
+      places: placesOf(2),
+      workCount: 2,
+      targetIds: rows.map((row) => row.id),
+      runtime: makeRuntime(rows),
+      projWasm,
+      proj4js,
+    });
+
+    expect(projWasm.creations).toHaveLength(0);
+    expect(result.totals.projWasm.success).toBe(0);
+    for (const row of result.rows) {
+      expect(row.projWasm.failures[0].message).toContain("did not turn the network off");
+    }
   });
 });

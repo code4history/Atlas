@@ -16,6 +16,9 @@
  *
  * Every engine call is made once per point (forward and inverse), for both engines, so the
  * elapsed times cover the same number of calls.
+ *
+ * `proj-wasm` objects are created in a PROJ context with the network turned off, the same setting
+ * Atlas uses by default, so the page never asks PROJ to fetch a grid from the CDN.
  */
 
 /** The source CRS of every transformation, the same text for both engines. */
@@ -207,6 +210,34 @@ function fail(stats, index, place, message) {
   stats.failures.push({ index, lon: place.lon, lat: place.lat, message });
 }
 
+/** One network-off PROJ context per loaded `proj-wasm` module (the page loads one). */
+const offlineContexts = new WeakMap();
+
+/**
+ * The PROJ context the benchmark creates its `proj-wasm` objects in, with the network turned off.
+ *
+ * The same steps as Atlas' own context: create it, turn the network off, read the setting back.
+ * A context that did not take the setting is an error (the row then fails), never used.
+ */
+export function offlineProjContext(projWasm) {
+  let pending = offlineContexts.get(projWasm);
+  if (pending === undefined) {
+    pending = (async () => {
+      const context = await projWasm.contextCreate();
+      await projWasm.projContextSetEnableNetwork({ context, enabled: 0 });
+      if ((await projWasm.projContextIsNetworkEnabled({ context })) !== 0) {
+        throw new Error("The PROJ context did not turn the network off");
+      }
+      return context;
+    })();
+    offlineContexts.set(projWasm, pending);
+    pending.catch(() => {
+      if (offlineContexts.get(projWasm) === pending) offlineContexts.delete(projWasm);
+    });
+  }
+  return pending;
+}
+
 /**
  * Round trip through `proj-wasm`'s raw API. Returns the per-engine statistics and the forward
  * outputs (CRS units, metres) of the points that succeeded.
@@ -222,9 +253,11 @@ export async function runProjWasmEngine({ projWasm, row, sequence, now = clock()
   let forwardDirection;
   let inverseDirection;
   try {
+    const context = await offlineProjContext(projWasm);
     operation = isPipeline
-      ? await projWasm.projCreate({ definition })
+      ? await projWasm.projCreate({ context, definition })
       : await projWasm.projCreateCrsToCrs({
+        context,
         source_crs: LONLAT_WGS84_DEFINITION,
         target_crs: definition,
       });

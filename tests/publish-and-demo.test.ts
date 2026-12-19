@@ -140,6 +140,37 @@ describe("publish and demo packaging", () => {
     expect(deploy).toContain("- master");
   });
 
+  it("splits the Pages workflow into a read-only build job and a deploy job (Atlas#26)", async () => {
+    const deploy = await readFile(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
+    const jobsAt = deploy.indexOf("\njobs:\n");
+    const buildAt = deploy.indexOf("\n  build:\n");
+    const deployAt = deploy.indexOf("\n  deploy:\n");
+    expect(jobsAt).toBeGreaterThan(-1);
+    expect(buildAt).toBeGreaterThan(jobsAt);
+    expect(deployAt).toBeGreaterThan(buildAt);
+    const top = deploy.slice(0, jobsAt);
+    const build = deploy.slice(buildAt, deployAt);
+    const deployJob = deploy.slice(deployAt);
+
+    // The workflow and the build job only read.
+    expect(top).toMatch(/^permissions:\n  contents: read\n\n/m);
+    expect(build).toMatch(/\n    permissions:\n      contents: read\n    steps:/);
+    expect(build).not.toContain("pages: write");
+    expect(build).not.toContain("id-token: write");
+    expect(build).toContain("persist-credentials: false");
+    expect(build).not.toContain("actions/deploy-pages@");
+    // The deploy job gets the Pages scopes and runs no code from the repository.
+    expect(deployJob).toContain("needs: build");
+    expect(deployJob).toMatch(/\n    permissions:\n      contents: read\n      pages: write\n      id-token: write\n/);
+    expect(deployJob).toContain("actions/deploy-pages@");
+    expect(deployJob).not.toContain("actions/checkout@");
+    expect(deployJob).not.toContain("run:");
+    // Every action is pinned to a 40-digit SHA with the exact tag it points to.
+    for (const line of deploy.split("\n").filter((l) => /^\s*(- )?uses:/.test(l))) {
+      expect(line).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+    }
+  });
+
   it("states the actual MIT license in both READMEs", async () => {
     // package.json の license と LICENSE は MIT だが、README ×2 は
     // 旧 Maplat 系の制限的ライセンス名（実測した表記）を表示していた。
