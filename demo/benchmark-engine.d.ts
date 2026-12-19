@@ -101,6 +101,9 @@ export function findCrsRows(options: {
   maxSearches?: number;
 }): Promise<BenchmarkRowLookup>;
 
+/** The network-off PROJ context the benchmark creates its `proj-wasm` objects in (one per module). */
+export function offlineProjContext(projWasm: unknown): Promise<unknown>;
+
 export function runProjWasmEngine(options: {
   projWasm: unknown;
   row: Pick<ProjectedCrsInfo, "id" | "proj4">;
